@@ -1,0 +1,309 @@
+.fxHero {
+  position: absolute;
+  z-index: 2;
+  top: 17px;
+  right: 17px;
+  min-height: 38px;
+  gap: 6px;
+  border-radius: 20px;
+  padding: 0 12px;
+  color: #fff;
+  background: #2e197a80;
+  border: 1px solid #ffffff50;
+  font-weight: 620;
+  font-size: .86rem;
+}
+
+.fxHero:hover {
+  background: #2e197aaf;
+}
+
+.fxHero:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+
+.q-currencies .q-fx {
+  background: var(--paper);
+  box-shadow: 0 1px 5px #211d4022;
+  color: var(--accent);
+  gap: 3px;
+}
+
+.q-help .fxEuro {
+  color: var(--accent);
+  font-size: 1.04rem;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.q-rate .sep {
+  margin-inline: 2px;
+}
+
+.q-rate b {
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.q-currencies button {
+  min-height: 40px;
+  padding-inline: 9px;
+}
+
+.q-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+#panel[data-sheet=fx] {
+  width: min(100%,460px);
+}
+
+#fxForm {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+}
+
+#fxForm .field {
+  margin: 0;
+  gap: 7px;
+}
+
+#fxForm .fx-select select {
+  max-width: 100%;
+  font-size: 1rem;
+}
+
+#fxForm .fx-chips {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 7px;
+}
+
+.fx-chips button {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  min-height: 41px;
+  font-size: .85rem;
+  font-weight: 610;
+  background: var(--paper);
+  color: var(--neutral);
+}
+
+.fx-chips button[aria-pressed=true] {
+  background: var(--lav);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.fx-converter {
+  padding: 15px 19px 16px;
+  border: 1px solid color-mix(in srgb,var(--accent) 15%,var(--paper));
+  border-radius: 18px;
+  background: linear-gradient(115deg,var(--softCard),var(--soft));
+}
+
+.fx-side>div,.fx-line,.fx-row,.fx-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.fx-side>div {
+  padding-top: 2px;
+}
+
+.fx-side label,.fx-side>span {
+  font-size: .86rem;
+  font-weight: 550;
+  color: var(--neutral);
+}
+
+#fxAmount,#fxRate,#fxResult {
+  color: var(--ink);
+  font: inherit;
+  background: transparent;
+  outline-offset: 3px;
+  letter-spacing: -.03em;
+  min-width: 0;
+  flex: 1;
+  padding: 2px 0;
+  border: none;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  font-weight: 620;
+  font-size: 1.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#fxResult {
+  color: var(--accent);
+  font-size: 2.1rem;
+  font-weight: 690;
+}
+
+#fxResult.long {
+  font-size: 1.38rem;
+}
+
+#fxAmount:focus,#fxRate:focus {
+  outline: none;
+  box-shadow: 0 2px var(--accent);
+}
+
+.fx-side b,.fx-line b {
+  font-size: .95rem;
+  font-weight: 650;
+  color: var(--neutral);
+}
+
+.fx-rule {
+  height: 1px;
+  margin: 17px 0 15px;
+  position: relative;
+  background: color-mix(in srgb,var(--accent) 20%,var(--paper));
+}
+
+#fxReverse {
+  position: absolute;
+  right: 43%;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--paper);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  box-shadow: 0 2px 5px #2217400d;
+}
+
+#fxReverse[hidden],.fx-converter.euro-only .fx-side:last-child,.fx-converter.euro-only .fx-rule,#fxRateArea[hidden],#fxForm .formerr:empty {
+  display: none;
+}
+
+.fx-row {
+  font-weight: 600;
+  font-size: .925rem;
+  margin-bottom: 7px;
+}
+
+.fx-row span {
+  color: var(--accent);
+  font-size: .8rem;
+}
+
+.fx-line {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+  padding: 9px 13px;
+  color: var(--neutral);
+}
+
+#fxRate {
+  font-size: 1.12rem;
+  letter-spacing: -.01em;
+}
+
+#fxForm .note {
+  font-size: .81rem;
+  margin: 6px 0 0;
+  line-height: 1.42;
+}
+
+#fxForm .fx-hint {
+  margin: 0;
+}
+
+#fxForm .formerr {
+  margin: 0;
+}
+
+.fx-buttons button {
+  min-height: 49px;
+}
+
+.fx-buttons .primary {
+  flex: 1;
+}
+
+.fxEdit {
+  min-height: 46px;
+  gap: 6px;
+}
+
+#convert {
+  line-height: 1.4;
+  margin-right: 5px;
+}
+
+@media(max-width:760px) {
+  .fxHero {
+    top: 9px;
+    right: 11px;
+    padding: 0 10px;
+    gap: 4px;
+    min-height: 36px;
+    font-size: .8rem;
+  }
+  #panel[data-sheet=fx] {
+    width: 100%;
+  }
+}
+
+@media(max-width:378px) {
+  #fxForm .fx-chips {
+    gap: 4px;
+  }
+  .fx-chips button {
+    font-size: .8rem;
+  }
+  .fx-converter {
+    padding: 13px;
+  }
+  .fxHero {
+    right: 9px;
+  }
+  .q-help .fxEuro {
+    font-size: .98rem;
+  }
+  .q-rate b {
+    font-size: .78rem;
+  }
+  .q-currencies button {
+    padding-inline: 7px;
+  }
+}
+
+@media(max-width:335px) {
+  .fxHero {
+    gap: 2px;
+    padding: 0 8px;
+  }
+  .fxHero svg:first-child {
+    display: none;
+  }
+  .q-rate b {
+    white-space: normal;
+  }
+  .fx-buttons button {
+    padding-inline: 9px;
+  }
+}
+
+@media(max-height:700px) {
+  #fxForm {
+    gap: 9px;
+  }
+  .fx-converter {
+    padding-block: 11px;
+  }
+  .fx-chips button {
+    min-height: 38px;
+  }
+}

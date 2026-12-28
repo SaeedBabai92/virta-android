@@ -1,0 +1,184 @@
+#storageNote {
+  padding: 10px 14px;
+  color: var(--neutral);
+  background: var(--softCard);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  font-size: .86rem;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+
+.syncBox {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.syncBox>div {
+  display: grid;
+  gap: 4px;
+  line-height: 1.32;
+  font-size: .84rem;
+  min-width: 0;
+}
+
+#fxSync {
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+#fxSync.warn,.quickQuote.warn {
+  color: var(--error);
+}
+
+#fxRate:read-only {
+  color: var(--neutral);
+}
+
+#fxRefresh {
+  min-height: 42px;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 7px 10px;
+  font-size: .88rem;
+}
+
+#fxRefresh.loading svg {
+  animation: rotateFx 1s linear infinite;
+}
+
+@keyframes rotateFx {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#fxAuto {
+  padding: 5px 0;
+  font-size: .86rem;
+  min-height: 34px;
+  text-align: left;
+}
+
+#fxAuto[hidden],.quickQuote[hidden] {
+  display: none;
+}
+
+.quickQuote {
+  font-size: .8rem;
+  min-height: 30px;
+  font-weight: 570;
+  gap: 6px;
+  color: var(--accent);
+  justify-content: flex-start;
+  max-width: 100%;
+  margin: -2px 0 2px;
+}
+
+.heroQuote {
+  color: #f3efff;
+  display: flex;
+  gap: 5px;
+  font-size: .77rem;
+  line-height: 1.15;
+  min-height: 26px;
+  font-weight: 500;
+  max-width: 67%;
+  text-align: left;
+  text-shadow: 0 1px 3px #311b88;
+  justify-content: flex-start;
+}
+
+.heroQuote.warn {
+  color: #fff3bd;
+}
+
+.vhero .tcopy {
+  min-width: 0;
+}
+
+.heroQuote svg {
+  flex-shrink: 0;
+}
+
+.heroQuote:hover,.quickQuote:hover {
+  text-decoration: underline;
+}
+
+#fxForm .fx-hint {
+  font-size: .78rem;
+}
+
+@media(max-width:760px) {
+  .heroQuote {
+    min-height: 23px;
+    margin-top: -3px;
+    letter-spacing: -.01em;
+  }
+  .vhero .big {
+    margin-bottom: 1px;
+  }
+  .vhero .dailyMeter {
+    padding-top: 6px;
+  }
+  .vhero .tcopy {
+    padding-bottom: 13px;
+  }
+  .fx-side label,.fx-side>span {
+    font-size: .83rem;
+  }
+  #fxForm {
+    gap: 11px;
+  }
+}
+
+@media(max-height:760px) {
+  .quickQuote {
+    min-height: 25px;
+    margin-top: -3px;
+    font-size: .77rem;
+  }
+  #fxForm {
+    gap: 9px;
+  }
+  .fx-converter {
+    padding: 10px 14px;
+  }
+  .fx-rule {
+    margin: 12px 0;
+  }
+  .syncBox {
+    padding-block: 6px;
+  }
+}
+
+@media(max-width:359px) {
+  .heroQuote {
+    font-size: .71rem;
+  }
+  .syncBox {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .syncBox>div {
+    font-size: .8rem;
+  }
+  #fxRefresh {
+    font-size: .8rem;
+    padding: 6px 8px;
+  }
+  #fxForm .fx-hint {
+    font-size: .76rem;
+  }
+}
+
+#fxRefresh:disabled {
+  opacity: .68;
+  cursor: default;
+}
