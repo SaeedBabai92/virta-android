@@ -60,6 +60,66 @@
   width: min(100%,460px);
 }
 
+#fxResults {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  height: clamp(120px,60dvh,515px);
+}
+
+#fxResults h3 {
+  padding: 12px 8px 6px;
+  font-size: .84rem;
+  color: var(--muted);
+}
+
+#fxResults button {
+  gap: 13px;
+  min-height: 60px;
+  text-align: left;
+  padding: 6px 8px;
+  width: 100%;
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+#fxResults button:is(:hover,:focus-visible) {
+  background: var(--soft);
+}
+
+#fxResults b {
+  color: var(--accent);
+  background: var(--lav);
+  min-width: 56px;
+  padding: 10px 0;
+  text-align: center;
+  border-radius: 10px;
+  font-size: .88rem;
+}
+
+#fxResults span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+#fxResults small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 450;
+  color: var(--muted);
+}
+
+#fxResults .i {
+  color: var(--accent);
+}
+
+#fxLookup {
+  margin: 0;
+}
+
+#fxLookup #fxResults {
+  height: clamp(100px,32dvh,230px);
+}
+
 #fxForm {
   display: flex;
   flex-direction: column;

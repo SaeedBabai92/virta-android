@@ -1,31 +1,47 @@
 # Virran käyttöohje
 
-Virta toimii puhelimessa ilman kirjautumista. Ensimmäisellä käynnistyksellä omat tapahtumat ovat tyhjät. Voit tutustua sovellukseen valitsemalla **Asetukset → Kokeile esimerkkitiedoilla**. Esimerkeillä on oma tallennustila.
+[Katso kuvakierros](tour.md) · [Palaa esittelyyn](../README.md)
 
-## Aloita matkasta tai kuukaudesta
+Virta toimii ilman kirjautumista ja pankkiyhteyttä. Voit kokeilla sitä valitsemalla **Asetukset → Kokeile esimerkkitiedoilla**. Esimerkit ja omat kirjauksesi pysyvät erillään. Ennen ensimmäistä oikeaa ostosta paina **Palaa omiin tietoihin**.
 
-Vietnam-näkymän oletus on 800 euroa ja 30 päivää ensimmäisestä avauksesta. Muuta päivämäärät ja kuluraja budjetin asetuksista. Valitse yläreunan jaksovalikosta kuluva kuukausi, kun haluat nähdä kaikki kuukauden tapahtumat. Matkaostos voi näkyä molemmissa näkymissä. Se tallennetaan vain kerran.
+## Paljonko voin käyttää tänään?
 
-## Kirjaa ostos
+Avaa **Asetukset → Budjetti ja luokkarajat** ja aseta kuukauden kuluraja. Lisää toistuvat laskut kohdassa **Budjetti → Laskut**. Virta varaa rahat etukäteen. Kun avaat sovelluksen eräpäivänä tai sen jälkeen, lasku kirjautuu menoksi ja varaus poistuu.
 
-1. Paina **+** ja valitse **VND**.
-2. Näppäile **6**, **0** ja **000**. Näet 60 000 dongin arvion euroina ja päivän jäljellä olevan käyttövaran.
-3. Valitse **Käteinen** tai **Kortti** ja sen jälkeen **Ruoka**. Pienen ostoksen luokkavalinta tallentaa sen heti.
-4. Avaa tapahtuma luettelosta, jos haluat korjata maksutavan tai lisätä pankin veloittaman euromäärän.
+Jos kuluraja on 750 €, menoja on 400 € ja laskuihin on varattu 50 €, käytettävissä on 300 €. Kun päiviä on jäljellä kymmenen, rahaa riittää keskimäärin 30 € päivässä.
 
-Merkitse esimerkiksi hotellimaksu kertaluonteiseksi. Silloin se pienentää budjettia kerran ja jää pois arjen kulutusennusteesta.
+Paina **+** ja syötä **80**. Näet jo ennen tallennusta, että jäljelle jäisi 220 € eli 22 € päivässä. Sulje ikkuna valitsematta luokkaa, jos halusit vain tarkistaa summan.
 
-## Tarkista kurssi
+**Koti** näyttää myös ennusteen, kun aiemmilta päiviltä on tarpeeksi tietoa. Ennuste perustuu toteutuneisiin menoihin. Voit valita kortit ja niiden järjestyksen kohdassa **Asetukset → Muokkaa kotinäkymää**.
 
-Paina valuuttatunnusta. Valitse valuutta ja paina **Päivitä**. Tarkistusaika kertoo, milloin sovellus sai vastauksen. Kurssipäivä kertoo, minkä päivän arvosta on kyse.
+## Mihin rahat menivät?
 
-- Sovellus tarkistaa kursseja avattaessa ja käytön aikana päivän vaihtuessa sekä yhteyden palatessa.
-- Ilman verkkoa käytetään tallennettua kurssia. Jos sellaista ei vielä ole, käytetään sovelluksen mukana tullutta kurssia. Yli kolme päivää vanhasta viitekurssista näytetään varoitus.
-- Jos vaihdoit käteistä, voit syöttää oman kurssin. Ilmoita, montako paikallisen valuutan yksikköä sait eurolla. Oma kurssi koskee käteistä.
-- Uusi päiväkurssi ei muuta aiempien ostosten euroarvoja. Korttiostoksen lopullinen arvo voi poiketa arviosta.
+1. Paina **+** ja syötä **11**. Euro on valmiiksi valittuna.
+2. Avaa **Nimi tai emoji**, kirjoita *Netflix* ja paina **Valmis**. Voit myös valita valmiin kuvakkeen.
+3. Valitse **Tilaukset**. Jos luokka puuttuu suosikeista, avaa **Kaikki luokat**. Tavallinen pieni ostos tallentuu luokkaa painamalla. Suuri summa vaatii vielä vahvistuksen.
+4. Avaa **Analyysi** ja paina **Tilaukset**. Jos siinä näkyy 33 €, näet erittelystä esimerkiksi Netflixin 11 € ja ChatGPT:n 22 €. Kohdassa **Huomiot** näet myös arvioita ja vertailuja, kun kirjauksia on riittävästi.
 
-## Säilytä tiedot
+Virheen voi perua heti painamalla **Kumoa**. Myöhemmin voit etsiä ostoksen nimellä kohdasta **Tapahtumat** ja avata sen muokattavaksi.
 
-Valitse **Asetukset → Vie Exceliin** ja tallenna tiedosto puhelimen paikalliseen kansioon. Valittavana ovat matka, kuluva kuukausi tai kaikki kuukaudet. Tiedostossa on yhteenveto ja suodatettava tapahtumaluettelo.
+- Valitse **Kaikki luokat → Oma luokka**, kirjoita nimi ja paina **Lisää luokka**. Valitse 1–8 usein käytettyä luokkaa kohdassa **Asetukset → Pikakirjauksen suosikit**.
+- Kun kirjaat saman arkiostoksen vähintään kahdesti samalla nimellä, summalla, valuutalla, luokalla ja maksutavalla, se voi näkyä pikavalintana. Ehdotuksia näkyy enintään kaksi. Tarkista tiedot ja vahvista uusi ostos.
 
-Tiedot ovat puhelimessa. Sovelluksen poistaminen tai sen tietojen tyhjentäminen poistaa kirjaukset. Excel on erillinen kopio, jota ei voi tuoda takaisin sovellukseen. Jos näet tallennusvaroituksen, vie kirjaukset Exceliin ennen sulkemista.
+## Ostos toisessa valuutassa
+
+Paina **+ → EUR**, kirjoita **viet** ja valitse **VND**. Syötä **6**, **0** ja **000**. Näet 60 000 dongin arvion euroina. Valitse tarvittaessa maksutapa ennen luokkaa. Ostos kuuluu samaan kuukausibudjettiin kuin euromääräiset ostokset.
+
+Ilman verkkoa Virta käyttää tallennettua kurssia tai sovelluksen mukana tullutta viitekurssia. Tarkista kurssin päivämäärä. Uusi kurssi ei muuta aiempia ostoksia. Käteiselle voit syöttää oman vaihtokurssin. Korttiostokseen voit merkitä pankin lopullisen euroveloituksen.
+
+## Säästöt ja kotinäytön pienoisohjelma
+
+Valitse **Budjetti → Säästöt → Luo säästötavoite**. Jos matkaa varten on jo 900 € ja tavoite on 1 500 €, olet saavuttanut 60 % tavoitteesta. Lisää myöhemmät säästöt painamalla **Kirjaa säästö tavoitteelle**. Virta seuraa tavoitetta kuukausien yli. Rahat siirrät itse.
+
+Voit lisätä Virran pienoisohjelman Androidin kotinäytölle. Summat ovat aluksi piilossa. Jos valitset **Näytä summat** ja vahvistat valinnan, muutkin kotinäytön näkevät henkilöt voivat lukea summat. Valinta koskee vain kyseistä pienoisohjelmaa. **+ Lisää meno** avaa pikakirjauksen.
+
+## Tallenna raportti
+
+Valitse **Asetukset → Vie Exceliin** ja tallenna valittu kuukausi tai kaikki kuukaudet. Omissa tiedoissa on myös **Asetukset → 12 kuukauden raportti**.
+
+**Pidä tärkeästä raportista erillinen kopio.** Jos otat OneDriven käyttöön, uusi raportti korvaa pilvessä olevan tiedoston myös silloin, kun kirjauksia ei ole. Yhteyden katkaiseminen jättää tiedoston OneDriveen.
+
+Sovelluksen poistaminen tai sen tietojen tyhjentäminen poistaa paikalliset kirjaukset. Excel-tiedostoa ei voi palauttaa sovellukseen.

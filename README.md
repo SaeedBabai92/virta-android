@@ -1,67 +1,84 @@
-# Virta
+# Virta · Daily budgeting for Android
 
 [![Android checks](https://github.com/SaeedBabai92/virta-android/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/SaeedBabai92/virta-android/actions/workflows/android.yml)
 
-**An offline expense tracker for Android.** Record a purchase in local currency and see what is left in your euro budget.
+[Product tour](docs/tour.md) · [Build locally](#build-and-test) · [Test coverage](docs/testing.md) · [Käyttöohje suomeksi](docs/kaytto.md)
 
-While planning a trip to Vietnam, I wanted to answer one question. If lunch costs 60,000 đồng, how much can I still spend today? Virta shows the answer as I type, even without a connection.
+**What would an €80 purchase leave for the rest of the month?** With €300 left for ten days, your daily average would fall from €30 to €22. Virta shows that change as you type, before you save.
 
-<p align="center">
-  <img src="docs/screenshots/home.png" width="31%" alt="Trip dashboard with today's allowance, a spending forecast and a category chart">
-  <img src="docs/screenshots/entry.png" width="31%" alt="Quick entry converting 60,000 Vietnamese dong into an estimated 2.16 euros">
-  <img src="docs/screenshots/insights.png" width="31%" alt="Weekly spending bars and a comparison of food purchases">
-</p>
+[![Six scenes from Virta 2.4 showing the daily allowance, an €80 purchase preview, VND conversion, category analysis, subscriptions and a savings goal](docs/screenshots/tour.gif)](docs/tour.md)
 
-<p align="center"><sub>Finnish interface · Demo data · Mobile Chrome rendering of the packaged UI</sub></p>
+*24-second tour · Finnish interface · Sample data · [View the 15 still images at your own pace](docs/tour.md)*
 
-## Try it
+## Try it offline
 
-1. Start with the empty travel budget. You can also explore sample purchases under **Asetukset → Kokeile esimerkkitiedoilla**. The app opens your own entries on a fresh start.
-2. Tap **+**, choose **VND**, then tap **6**, **0** and **000**. Pick a payment method and **Ruoka** (food). Selecting a category saves a small purchase.
-3. Switch to airplane mode and reopen the app. The purchase and its euro value should still be there. If you used the demo, switch back to that profile.
-4. Use **Asetukset → Vie Exceliin** to save an XLSX workbook with a summary and a filterable list of transactions.
+1. Open **Asetukset → Kokeile esimerkkitiedoilla** to explore the separate sample ledger.
+2. Tap **+** and type a price. Check the monthly balance and the new average per remaining day. Close the sheet to discard the preview.
+3. For a purchase abroad, tap **+ → EUR**, search for **viet**, choose **VND**, enter **60** and tap **000**. Pick a category to record the purchase. Search for **VND** under **Tapahtumat** to find it again.
+4. Open **Analyysi** and tap a category to inspect the purchases behind its total. Go to **Budjetti → Säästöt** to create a goal that spans several months.
 
-[Suomenkielinen käyttöohje](docs/kaytto.md) · [Device test checklist](docs/testing.md)
+Return to **Asetukset → Takaisin omiin tietoihin** before entering personal expenses or looking for the 12-month report.
 
-## Two decisions behind the app
+## What the app handles
 
-**Keep the cost of a purchase stable.** At a sample rate of 27,770 VND per euro, 60,000 VND rounds to €2.16. A cash exchange at 25,000 VND per euro makes the same purchase €2.40. Virta stores the original amount, rate, date and euro value with each entry. Refreshing rates leaves past entries alone. A confirmed card charge can replace an estimate.
+| Question | Where to look |
+| --- | --- |
+| What can I spend today? | **Koti** shows the daily allowance, the monthly balance and a forecast. Choose and reorder the cards. |
+| Can I repeat an expense? | **Pikakirjaus** suggests up to two frequent purchases for confirmation. Choose a name, emoji, favorite category or a category of your own. |
+| Where did the money go? | **Analyysi** compares matching dates, estimates annual subscription costs and links to individual purchases. **Tapahtumat** filters by text, month, category or type. |
+| What is already committed? | **Budjetti** tracks spending limits, income, recurring bills, savings and investments. The app records amounts without moving money. |
+| Can I check without opening the app? | The optional Android widget hides amounts by default. Confirm visibility per widget or use **+ Lisää meno** to open quick entry. |
+| Can I take my data with me? | Save an Excel workbook locally or generate a rolling 12-month report. OneDrive uploads are optional and one-way. |
 
-**Separate daily spending from one-off costs.** A hotel payment reduces the trip budget once. It stays out of the daily average, so the forecast does not repeat the hotel bill every day. The forecast appears after a completed day with everyday spending.
+## Three decisions behind the numbers
+
+**Lock the rate at purchase time.** At a sample rate of 27,770 VND per euro, 60,000 VND rounds to €2.16. A cash rate of 25,000 VND per euro gives €2.40. Each entry keeps its original amount, rate and euro value. A later rate update leaves earlier purchases unchanged.
+
+**Reserve a bill once.** A scheduled bill reduces the available budget before its due date. On the first use on or after that date, the bill becomes an expense and the reservation disappears. A €750 limit, €400 spent and a €50 bill leave €300 available on either side of that change.
+
+**Estimate future spending from completed days.** The forecast uses the average of everyday expenses from past days. Fixed costs count once. The estimate subtracts what was spent today from today's expected amount, down to zero. A category comparison requires records in both periods.
 
 ## Code map
 
 | Area | Implementation |
 | --- | --- |
-| Android | [MainActivity](src/fi/virta/kulut/MainActivity.java) hosts a WebView. [LocalClient](src/fi/virta/kulut/LocalClient.java) serves bundled files and handles a fixed HTTPS request for [Frankfurter](https://frankfurter.dev/) rates. |
-| Money and budgets | [fx.js](assets/js/fx.js) rounds conversions to cents. [model.js](assets/js/model.js) calculates the daily allowance, category totals and forecast. |
-| Offline data | [net.js](assets/js/net.js) validates and caches rates and saves entries in local WebView storage. [calendar.js](assets/js/calendar.js) handles trip and month boundaries. |
-| Excel | [export.js](assets/js/export.js) builds the workbook. [ExcelSave](src/fi/virta/kulut/ExcelSave.java) writes it to a document chosen through Android's file picker. |
+| Android host | [MainActivity](src/fi/virta/kulut/MainActivity.java) hosts a WebView. [LocalClient](src/fi/virta/kulut/LocalClient.java) serves bundled files and requests rates from [Frankfurter](https://frankfurter.dev/). |
+| Entry and storage | [Quick entry](assets/js/quick.js) handles price previews and repeat confirmation. [Currency conversion](assets/js/fx.js) rounds to cents. [Local storage](assets/js/net.js) validates ledger data. |
+| Budget and trends | [Monthly calculations](assets/js/model.js), [bills](assets/js/bills.js), [goals](assets/js/goal.js) and [insights](assets/js/insights.js) share the same entries. |
+| Widget | [Widget bridge](src/fi/virta/kulut/WidgetBridge.java) passes dated budget figures to the [Android provider](src/fi/virta/kulut/BudgetWidget.java). |
+| Reports | [Excel export](assets/js/export.js) and [annual report](assets/js/annual.js) build workbooks. [SyncJob](src/fi/virta/kulut/SyncJob.java) handles optional background uploads. |
 
 ## Build and test
 
-Use Node.js 20+, JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME` and `JAVA_HOME`. The UI tests also require Google Chrome.
+Use Node.js 20+, JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME` and `JAVA_HOME`. UI tests require Google Chrome.
 
 ```sh
-# Build the test APK with the installed SDK. No npm install is needed here.
+# Build the test APK with the installed SDK.
 node tools/build.cjs
 
-# Install the test dependency, rebuild and run all checks.
+# Install the test dependency, rebuild and run the checks.
 npm ci --omit=optional --ignore-scripts
 npm run check
 ```
 
-The APK is written to `build/Virta-0.1.0.apk`. The first build generates a local test key in `.local/`. Keep that directory private and reuse the same key for updates. The app requires Android 8.0 or later with an up-to-date Android System WebView.
+The build produces `build/Virta-2.4.0.apk` for Android 8.0 or later with an up-to-date System WebView. The first build creates a local test key in `.local/`. Keep the key private and reuse it for upgrades. A fresh clone creates a different key.
 
-## Status and limits
+See the [test plan](docs/testing.md) for the three optional offline upgrade fixtures, physical device checks and known limits. The [tour generator](tools/tour.cjs) uses a clean browser profile and invented purchases.
 
-This is a personal project built with AI assistance. It started as a web prototype and now runs in an Android app with a Java host and a JavaScript interface.
+## Data and limitations
 
-- Automated tests exercise the UI extracted from the APK in Chrome, validate the workbook on the JVM and check the package signature and permissions. [See the tests](tests/app.test.cjs).
-- The tests simulate exchange-rate responses and the file picker. Installation, live connectivity and file saving on a physical Android phone still need verification.
-- Entries stay on the device. Clearing app data or uninstalling removes them. Excel export is a snapshot, with no import or cloud sync.
-- A bundled rate table supports first use without a connection. Quotes older than three days show a warning. A reference rate can differ from a bank's final charge.
+- The app works offline without an account or bank access. Clearing app data or uninstalling removes local records. Excel exports cannot restore them.
+- Connecting to OneDrive sends the full personal report to the account's app folder. Future uploads replace that workbook, even when the ledger is empty. Keep manual edits in a separate copy. Disconnecting leaves the uploaded file in place.
+- Reference rates can differ from card charges. The offline table has a date and the app flags stale quotes.
+- Automated checks cover bundled screens and simulated integrations. Physical widget behavior, an Android installation upgrade and live OneDrive sign-in still need device verification.
 
-### Third-party code
+<details>
+<summary>Optional OneDrive setup</summary>
 
-[JSZip and pako](assets/lib/LICENSE.txt) provide workbook compression. The [bundled SVG icons](assets/index.html) include the Lucide and Feather license notices.
+Register a public client in [Microsoft Entra](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) for personal Microsoft accounts. Enable public client flows for device sign-in. Virta requests delegated [Files.ReadWrite.AppFolder](https://learn.microsoft.com/en-us/graph/onedrive-working-with-appfolder) and offline access for background updates. In **12 kuukauden raportti → Yhdistä OneDriveen**, enter the public application ID. Never include a client secret.
+
+</details>
+
+## Acknowledgements
+
+This personal project was built with AI assistance. [JSZip and pako](assets/lib/LICENSE.txt) provide workbook compression. [Bundled icons](assets/index.html) include the Lucide and Feather notices. [Unicode Emoji and CLDR](assets/lib/UNICODE.txt) supply emoji data and search labels.

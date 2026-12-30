@@ -73,11 +73,11 @@ final class LocalClient extends WebViewClient {
             new ByteArrayInputStream(new byte[0]));
     }
 
-    // The URL is fixed. No purchase data or selected currency leaves the device.
+    // The rate request uses a fixed URL and contains no purchase or currency selection.
     private static InputStream downloadRates() throws IOException {
         HttpsURLConnection https = (HttpsURLConnection) new URL(RATES).openConnection();
         https.setRequestProperty("Accept", "application/json");
-        https.setRequestProperty("User-Agent", "Virta-Android/0.1");
+        https.setRequestProperty("User-Agent", "Virta-Android");
         https.setInstanceFollowRedirects(false);
         https.setConnectTimeout(4000);
         https.setReadTimeout(4500);

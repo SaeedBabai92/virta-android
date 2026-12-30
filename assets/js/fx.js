@@ -672,9 +672,103 @@ const fxPossible = (amount, cur) => Number.isFinite(amount) && amount > 0 && amo
 const fxPrompt = (code, q) => code === 'EUR' ? 'Euro' : '1 € = ' + fxRateText(q.rate) + ' ' + fxUnit(code) + ' · ' + quoteLabel(q);
 let fxExit = null;
 
+// Most ISO currency codes begin with a country code. Shared currencies need all
+// their regions so e.g. searches for both "Suomi" and "Saksa" find EUR offline.
+function currencyIndex() {
+  const regions = {
+    ANG: '', CHZ: '', AUD: 'AU CC CX KI NF NR TV', CHF: 'CH LI', DKK: 'DK FO GL',
+    EUR: 'FI AD AT AX BE BG BL CY DE EE ES FR GF GP GR HR IE IT LT LU LV MC ME MF MQ MT NL PM PT RE SI SK SM VA XK YT',
+    GBP: 'GB GG IM JE', ILS: 'IL PS', NOK: 'NO SJ', NZD: 'NZ CK NU PN TK',
+    USD: 'US AS BQ EC FM GU IO MH MP PR PW SV TC TL UM VG VI ZW',
+    XAF: 'CF CG CM GA GQ TD', XCD: 'AG AI DM GD KN LC MS VC', XCG: 'CW SX',
+    XOF: 'BF BJ CI GW ML NE SN TG', XPF: 'NC PF WF', ZAR: 'ZA LS'
+  };
+  const aliases = {
+    EUR: 'euroalue suomi €', VND: 'vietnam viet nam dong ₫', THB: 'thaimaa baht ฿',
+    USD: 'usa yhdysvallat amerikka $', GBP: 'uk englanti britannia punta £',
+    JPY: 'japani yen jeni ¥', AED: 'dubai arabiemiraatit', TRY: 'turkki turkiye'
+  };
+  const display = (locale, type) => Intl.DisplayNames && new Intl.DisplayNames(locale, { type });
+  const country = display('fi', 'region'), countryEn = display('en', 'region'), english = display('en', 'currency');
+  return availableFx.map(code => {
+    const name = fxNames?.of(code) || code;
+    const places = (regions[code] ?? code.slice(0, 2)).split(' ').filter(Boolean).map(id => ({
+      name: country?.of(id) || id,
+      key: fxSearchKey([country?.of(id), countryEn?.of(id)].join(' '))
+    }));
+    const key = fxSearchKey([code, name, english?.of(code), aliases[code], ...places.map(p => p.key)].join(' '));
+    return { code, name, key, places };
+  }).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+}
+
+function fxSearchKey(text) {
+  return text.toLowerCase().replaceAll('đ', 'd').normalize('NFD').replace(/\p{M}/gu, '').trim();
+}
+
+let fxIndex;
+const currencySearch = '<label class="field">Maa tai valuutta' +
+  '<input id="fxSearch" type="search" autocomplete="off" placeholder="Esim. Vietnam tai VND"></label>' +
+  '<div id="fxResults"></div>';
+
+function pickCurrency(cur, onPick, onBack, input = '') {
+  modal('fx', 'Valitse valuutta', currencySearch);
+  fxExit = () => {
+    fxExit = null;
+    onBack();
+  };
+  enableCurrencySearch(cur, code => {
+    fxExit = null;
+    onPick(code);
+  }, input);
+}
+
+function enableCurrencySearch(cur, onPick, input = '') {
+  fxIndex ??= currencyIndex();
+  const search = $('#fxSearch'), results = $('#fxResults');
+  const shortcuts = [...new Set([fxForeign.month, 'EUR', 'VND', 'THB', 'USD', 'GBP'])];
+  function show() {
+    const key = fxSearchKey(search.value), words = key.split(/\s+/);
+    const matches = [];
+    for (const item of fxIndex) {
+      if (!words.every(word => item.key.includes(word))) continue;
+      const { code, name, places } = item;
+      const place = key && places.find(p => p.key.split(' ').some(w => w.startsWith(key)));
+      const country = place?.name || (code === 'EUR' ? 'Euroalue' : places[0]?.name);
+      const rank = code.toLowerCase() === key ? 0 : place ? 1 : item.key.split(' ').some(w => w.startsWith(key)) ? 2 : 3;
+      const label = country ? esc(country) + '<small>' + esc(name) + '</small>' : esc(name);
+      const html = '<button type="button" data-fx="' + code + '" aria-pressed="' + (code === cur) + '">' +
+        '<b>' + code + '</b><span>' + label + '</span>' + (code === cur ? icon('CircleCheck') : '') + '</button>';
+      matches.push({ code, rank, html });
+    }
+    if (!key) {
+      const choices = shortcuts.map(code => matches.find(m => m.code === code)?.html).join('');
+      results.innerHTML = '<h3>Pikavalinnat</h3>' + choices + '<h3>Muut valuutat</h3>' +
+        matches.filter(m => !shortcuts.includes(m.code)).map(m => m.html).join('');
+    } else {
+      results.innerHTML = matches.sort((a, b) => a.rank - b.rank).map(m => m.html).join('') ||
+        '<p role="status">Ei osumia. Kokeile esimerkiksi VND tai Vietnam.</p>';
+    }
+    results.scrollTop = 0;
+  }
+  results.onclick = e => {
+    const choice = e.target.closest('[data-fx]');
+    if (choice) onPick(choice.dataset.fx);
+  };
+  search.oninput = show;
+  search.onkeydown = e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      results.querySelector('button')?.click();
+    }
+  };
+  search.value = input;
+  show();
+  search.focus();
+}
+
 function currencySheet({
   source = 'home',
-  cur = lastCurrency[context],
+  cur = fxForeign.month,
   raw = '',
   pay = 'Käteinen',
   rate = fxRateOf(cur, pay),
@@ -714,6 +808,7 @@ function currencySheet({
   const presets = codeList.map(c => `<option value="${c}" ${c === cur ? 'selected' : ''}>${esc(pickLabel(c))}</option>`).join('');
   modal('fx', 'Valuutta ja muunnin', `<form id="fxForm" novalidate>
  <label class="field fx-select">Valuutta<select id="fxCode">${presets}</select></label>
+ <details id="fxLookup"><summary>Hae maata tai valuuttaa</summary>${currencySearch}</details>
  <div class="fx-chips" aria-label="Pikavalinnat">${shortcuts.map(c => `<button type="button" data-code="${c}">${c}</button>`).join('')}</div>
  <div class="fx-converter">
   <div class="fx-side"><label for="fxAmount" id="fxFrom">Summa</label>
@@ -731,8 +826,8 @@ function currencySheet({
  <p class="note" id="fxHelp"></p>
  <button type="button" id="fxAuto" class="link" hidden>Käytä taas päiväkurssia</button></div>
  <p class="formerr" role="alert"></p>
- <div class="fx-buttons"><button id="fxBack" type="button" class="surface">Peruuta</button><button type="submit" class="primary">${returnToSheet ? 'Käytä valintaa' : 'Aseta oletukseksi'}</button></div>
- <p class="note fx-hint">${editing ? 'Muutos koskee vain tätä tapahtumaa.' : quick ? 'Valinta säilyy seuraavia kirjauksia varten. Vanhat ostokset eivät muutu.' : 'Kurssi tarkistetaan päivittäin sovelluksen ollessa auki. Valuuttamuunnos ei kirjaa ostosta.'}</p>
+ <div class="fx-buttons"><button id="fxBack" type="button" class="surface">Peruuta</button><button type="submit" class="primary">${returnToSheet ? 'Käytä valintaa' : 'Tallenna valinta'}</button></div>
+ <p class="note fx-hint">${editing ? 'Muutos koskee vain tätä tapahtumaa.' : quick ? 'Seuraava kirjaus alkaa taas euroista. Vanhat ostokset eivät muutu.' : 'Uusi kirjaus alkaa aina euroista. Muu valuutta näkyy pikavalintana. Muunnos ei kirjaa ostosta.'}</p>
  </form>`);
   const form = $('#fxForm'),
     sel = $('#fxCode'),
@@ -812,6 +907,14 @@ function currencySheet({
   }
   form.querySelectorAll('[data-code]').forEach(el => el.onclick = () => choose(el.dataset.code));
   sel.onchange = () => choose(sel.value);
+  const lookup = $('#fxLookup');
+  lookup.ontoggle = () => {
+    if (lookup.open) enableCurrencySearch(sel.value, code => {
+      choose(code);
+      lookup.open = false;
+      sel.focus();
+    });
+  };
   field.oninput = show;
   rateField.oninput = () => {
     delete useMarket[sel.value];
@@ -895,9 +998,8 @@ function currencySheet({
           rate: r,
           date: localDay()
         };
-        fxForeign[context] = c;
+        if (!quick) fxForeign.month = c;
       }
-      lastCurrency[context] = c;
       localMoney = false;
     }
     fxExit = null;
@@ -911,7 +1013,7 @@ function currencySheet({
     if (!editing) render();
     if (onDone) return onDone(next);
     close();
-    showToast('Kirjausvaluutta · ' + c);
+    showToast(c === 'EUR' ? 'Muunnin suljettu' : 'Pikavalinta · ' + c);
   });
   resetRate();
   show();

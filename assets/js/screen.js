@@ -1,4 +1,4 @@
-const weekRows = () => rows.filter(r => r.kind === 'cost' && !r.fixed && (context === 'month' || r.trip));
+const weekRows = () => rows.filter(r => r.kind === 'cost' && !r.fixed);
 
 function baseline(s, cat) {
   const prev = weekRows().filter(r => r.day >= weekStart() - 7 && r.day < weekStart());
@@ -47,41 +47,44 @@ function trialPage(s) {
 }
 
 function contents(s) {
-  const top = `<div class="grid top">${hero(s)}${miniForecast(s)}${projection(s)}</div>`;
-  const second = `<div class="grid mid">${donut(s)}${focusCard(s)}</div>`;
-  if (page === 'home') return top + (!isDemo && !s.ended && !s.upcoming && !s.cost.length ? '<section class="card intro">' + rowTile('plan', 'Wallet', s.label + ' · ' + euro(s.budget), s.period + ' · Muokkaa budjettia') + button('new', icon('Plus', 20) + 'Lisää ensimmäinen kulu', 'primary full') + '</section>' : second + recent());
-  if (page === 'analysis') return `<div class="grid">${weekReport(s)}${weeklyCheck(s)}</div><div class="grid">${donut(s)}${compare(s)}</div>${recent()}`;
+  if (page === 'home') return monthHome(s);
+  if (page === 'budgets') return monthBudget(s);
+  if (page === 'analysis') return monthAnalysis(s);
   if (page === 'history') return historyPage();
   if (page === 'forecast' && !canForecast(s)) return '<section class="card">' + head('Ennuste') + notes('Ennuste näkyy, kun aiemmilta päiviltä on arkimenoja.') + button('go:home', 'Palaa kotiin', 'surface full') + '</section>';
   if (page === 'forecast') return `<div class="grid wide">${projection(s, true)}${simulator(s)}</div><div class="grid">${forecastRows(s)}<section class="card">${head('Miten arvio lasketaan?')}${forecastInfo(s)}</section></div>`;
-  if (page === 'budgets') return `<div class="grid wide"><div class="stack">${budgetCard(s)}${limits(s)}</div><div class="stack">${projection(s)}<section class="card">${head('Käyttövaran laskenta')}${calculation(s)}</section></div></div>`;
   if (page === 'goals') return `<div class="tabrow">${seg([['week', 'Viikkokokeilu'], ['cash', 'Säästöt ja sijoitukset']], goalPanel, 'goaltab')}</div>` + (goalPanel === 'week' ? trialPage(s) : goalPage());
 }
 
 function render(top = false) {
+  if (!ledgerLocked) applyBills();
   persistLedger();
   const savedPos = top ? 0 : window.scrollY,
     s = stats();
+  window.updateBudgetWidget?.(s);
   scenario = Math.max(-Math.floor(s.avg / 100), scenario);
   document.title = `Virta · ${pageNames[page]}`;
   const nav = k => {
-    const a = page === k || page === 'forecast' && k === 'budgets';
-    return button('go:' + k, icon(navIcons[k]) + '<span>' + pageNames[k] + '</span>', 'navitem' + (a ? ' active' : ''), 'title="' + pageNames[k] + '" ' + (a ? 'aria-current="page"' : ''));
+    const active = page === k || (['forecast', 'goals'].includes(page) && k === 'budgets');
+    return button('go:' + k, icon(navIcons[k]) + '<span>' + pageNames[k] + '</span>', 'navitem' + (active ? ' active' : ''), active ? 'aria-current="page"' : '');
   };
-  const isMoney = page === 'goals' && goalPanel === 'cash';
-  const tool = (a, ic, t) => button(a, icon(ic) + '<span>' + t + '</span>', 'navitem', 'title="' + t + '"');
-  const title = page === 'home' ? timeNow() : backTitle();
-  const sel = isMoney ? `<span class="monthFix">${icon('CalendarDays', 18)} ${plans.month.label} ${dstr(todayDay).slice(0, 4)}</span>` : periodBtn();
-  root.innerHTML = `<aside>${logo()}<nav aria-label="Päävalikko">${screens.map(nav).join('')}</nav><div class="utilities">${nav('history')}${tool('export', 'FileSpreadsheet', 'Vie Exceliin')}${tool('settings', 'Settings', 'Asetukset')}</div>
- <div class="asideBottom"><span class="avatar">${icon('Shapes', 20)}</span><div><b>Virta</b><small>${isDemo ? 'Esimerkkitiedot' : 'Omat tiedot'}</small></div>${ib('profile', 'Shapes', 'Vaihda näkymää', 'mini', 18)}</div></aside>
- <main><div class="mobilehead">${logo()}${isDemo ? button('profile', 'Demo', 'demoTag', 'aria-label="Palaa omiin tietoihin"') : ''}${sel}${ib('settings', 'Settings', 'Asetukset')}</div>
- <header><div><h1>${title}</h1><p>${isMoney ? 'Kaikki tilit · ' + plans.month.label : s.period + '  ·  ' + periodProgress(s)}</p></div>
- <div class="actions">${themeBtn()}${sel}${primary()}</div></header>
- ${simulated ? `<div class="demoBar"><span>${icon('CalendarDays', 18)} Kokeilu · ei tallennu</span>${more('rollback', 'Palaa alkuun')}</div>` : ''}
+  const title = page === 'home' ? 'Oma talous' : pageNames[page];
+  const edit = page === 'home' ? ib('overview:custom', 'Pencil', 'Muokkaa kotinäkymää', 'iconBtn editHome', 19) : '';
+  const settingsButton = ib('settings', 'SlidersHorizontal', 'Asetukset');
+  const menu = ['home', 'analysis', 'history', 'budgets'].map(nav).join('');
+  root.innerHTML = `<div class="topNav"><div class="navInner">${logo()}
+    <nav aria-label="Päävalikko">${menu}</nav><div class="navTools">${primary()}${settingsButton}</div>
+  </div></div>
+  <main data-page="${page}" data-period="month">
+  <div class="mobilehead">${logo()}${periodBtn()}${settingsButton}</div>
+  <header><div class="heading"><h1>${title}</h1><p>${s.ended ? s.period : timeNow()}</p></div>
+    <div class="dateTools">${periodBtn()}${edit}</div></header>
+  ${isDemo && !simulated ? `<div class="demoBar"><span>Esimerkkitiedot</span>${more('profile', 'Palaa omiin tietoihin')}</div>` : ''}
+  ${simulated ? `<div class="demoBar"><span>${icon('CalendarDays', 18)} Kokeilu · ei tallennu</span>${more('rollback', 'Palaa alkuun')}</div>` : ''}
  <div id="storageNote" role="status" ${storeProblem ? '' : 'hidden'}>${storeProblem}</div>
  <div class="stack mainbody${top ? ' newpage' : ''}">${contents(s)}</div>
  <footer>${icon('Info', 15)} Virta · ${isDemo ? 'Esimerkkitiedot · ' : ''}${dateFI(dstr(todayDay), true)}. ${simulated ? 'Esimerkkiviikon muutokset ovat tilapäisiä.' : storedText()}</footer>
  </main>
- <nav class="phoneNav" aria-label="Puhelinvalikko">${nav('home')}${nav('analysis')}${ib('new', 'Plus', 'Lisää kulu', 'plus', 27)}${nav('budgets')}${nav('goals')}</nav>`;
+ <nav class="phoneNav" aria-label="Puhelinvalikko">${nav('home')}${nav('analysis')}${ib('new', 'Plus', 'Lisää meno', 'plus', 27)}${nav('history')}${nav('budgets')}</nav>`;
   window.scrollTo(0, savedPos);
 }

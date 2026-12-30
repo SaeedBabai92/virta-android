@@ -13,16 +13,21 @@ const err = txt => {
 
 function openPlan() {
   const s = stats();
-  modal('plan', 'Muokkaa budjettia', form('planForm', `<p>${s.label} · ${s.period}</p>${tripFields(s)}<div class="formrow">${num('budget', 'Kuluraja (€)', s.budget / 100, '0.01', .01)}${num('reserved', 'Varattu (€)', plans[context].reserved / 100)}</div>${notes('Varaa rahaa tuleviin kertamenoihin. Kun kirjaat varatun menon maksetuksi, pienennä varausta täällä samalla summalla. Luokkarajat ovat erillisiä tavoitteita.')}
- <div class="formrow">${cats.map(c => num('lim' + c.i, c.name + ' (€)', s.limits[c.i] / 100)).join('')}</div>
- <p class="note" id="lims"></p>`));
+  modal('plan', 'Muokkaa budjettia', form('planForm', `<p>${monthLabel()}</p>
+ <div class="formrow">${num('budget', 'Kuluraja (€)', s.budget / 100)}${num('reserved', 'Muut varaukset (€)', plans.month.reserved / 100)}</div>
+ ${notes('Kuluraja koskee valittua kuukautta. Nolla poistaa rajan. Luokkarajat ovat yhteiset kaikille kuukausille.' +
+   (s.ended ? '' : ' Varaus päättyy kuun lopussa. Pienennä sitä, kun kirjaat menon.'))}
+ <details><summary>Luokkakohtaiset rajat</summary><div class="formrow">${cats.map(c => num('lim' + c.i, c.name + ' (€)', s.limits[c.i] / 100)).join('')}</div>
+ <p class="note" id="lims"></p></details>`));
+  $('#reserved').disabled = s.ended;
+  if (s.ended) $('#reserved').parentElement.hidden = true;
   readLimits();
 }
 const cents = id => Math.round(Number($('#' + id).value) * 100);
 
 function readLimits() {
   const diff = cents('budget') - sum(cats, c => cents('lim' + c.i));
-  $('#lims').textContent = diff === 0 ? 'Luokkarajat vastaavat kokonaisbudjettia.' : `Luokkarajat ovat yhteensä ${euro(Math.abs(diff))} ${diff < 0 ? 'yli kokonaisbudjetin' : 'alle kokonaisbudjetin'}.`;
+  $('#lims').textContent = !cents('budget') ? 'Ei kokonaisrajaa.' : diff === 0 ? 'Luokkarajat vastaavat kokonaisbudjettia.' : `Luokkarajat ovat yhteensä ${euro(Math.abs(diff))} ${diff < 0 ? 'yli kokonaisbudjetin' : 'alle kokonaisbudjetin'}.`;
 }
 
 function openDrill(list, title, showCat = false) {
@@ -31,10 +36,19 @@ function openDrill(list, title, showCat = false) {
 }
 
 function choosePeriod() {
-  modal('period', 'Valitse jakso', Object.keys(plans).map(k => rowTile('ctx:' + k, k === 'trip' ? 'Plane' : 'CalendarDays', plans[k].label + (k === context ? ' · valittu' : ''), plans[k].period)).join('') + notes('Kuukausi sisältää kaikki kuluvan kuukauden tapahtumat. Vietnam sisältää vain matkalle kohdistetut menot. Yksi osto voi näkyä molemmissa.'));
+  const months = availableMonths();
+  const item = start => {
+    const selected = start === plans.month.start;
+    return rowTile('month:' + monthKey(start), selected ? 'CircleCheck' : 'CalendarDays',
+      monthLabel(start) + (selected ? ' · valittu' : ''), monthDates(start).period);
+  };
+  const older = months.slice(3);
+  modal('period', 'Valitse kuukausi', months.slice(0, 3).map(item).join('') +
+    '<details' + (older.includes(plans.month.start) ? ' open' : '') + '><summary>Aiemmat kuukaudet</summary>' +
+    older.map(item).join('') + '</details>');
 }
 
-function start(kind = 'cost', id = null) {
+function start(kind = 'cost', id = null, forGoal = false) {
   const row = rows.find(x => x.id === id);
   draft = row ? {
     ...row,
@@ -43,15 +57,16 @@ function start(kind = 'cost', id = null) {
   } : {
     id: null,
     kind,
-    cur: kind === 'cost' ? lastCurrency[context] : 'EUR',
+    forGoal,
+    cur: 'EUR',
     raw: '',
     actual: '',
     name: '',
-    day: todayDay,
+    day: defaultEntryDay(),
     cat: null,
     fixed: false,
-    trip: kind === 'cost' && context === 'trip',
-    pay: kind === 'cost' ? lastPay[context] : 'Tili'
+    trip: false,
+    pay: kind === 'cost' ? lastPay.month : 'Tili'
   };
   if (!row) Object.assign(draft, quoteFor(draft.cur, draft.pay));
   draft.demo ??= false;
@@ -98,7 +113,7 @@ function readDraft() {
   d.pay = $('#pay').value;
   if ($('#actual')) d.actual = $('#actual').value;
   if ($('#fixed')) d.fixed = $('#fixed').checked;
-  if ($('#trip')) d.trip = $('#trip').checked;
+  if ($('#forGoal')) d.forGoal = $('#forGoal').checked;
   expanded = $('#extras').open;
 }
 
@@ -111,12 +126,17 @@ function entry() {
  <div class="flex moneyhelp"><span id="convert"></span>${vn ? button('zeros', '000', 'surface', 'aria-label="Lisää kolme nollaa"') : ''}</div>
  ${isCost ? `<div class="categories">${cats.map(c => button('choose:' + c.i, chip(c.i, 36) + c.name, d.cat === c.i ? 'selected' : '', `aria-pressed="${d.cat === c.i}"`)).join('')}</div>` : ''}
  <div class="formrow"><label class="field">Maksutapa<select id="pay">${options(['Käteinen', 'Kortti', 'Tili'].map(v => [v, v]), d.pay)}</select></label><label class="field">Tapahtuma<select id="kind">${options(Object.entries(types), d.kind)}</select></label></div>
+ ${goalCheckbox(d)}
  <details id="extras" ${expanded ? 'open' : ''}><summary>Lisätiedot ja päivä</summary>
- <label class="field">Kuvaus<input id="desc" placeholder="${isCost ? 'Esim. lounas' : 'Valinnainen'}" maxlength="60" value="${esc(d.name)}"></label>
- <label class="field">Päivä<input type="date" id="day" required min="${isDemo ? '2027-01-01' : '1999-01-01'}" max="${dstr(todayDay)}" value="${dstr(d.day)}"></label>
- ${isCost ? `<label class="check"><input type="checkbox" id="trip" ${d.trip ? 'checked' : ''}>Kuuluu Vietnamin matkaan</label><label class="check"><input type="checkbox" id="fixed" ${d.fixed ? 'checked' : ''}>Kiinteä tai kertaluonteinen meno</label>` : ''}
+ <div class="descriptionField"><label class="field">Kuvaus<input id="desc" placeholder="${isCost ? 'Esim. lounas' : 'Valinnainen'}" maxlength="60" value="${esc(d.name)}"></label>
+ <button type="button" class="surface" id="editLabel" aria-label="Valitse nimi tai emoji">😊</button></div>
+ <label class="field">Päivä<input type="date" id="day" required min="1999-01-01" max="${dstr(todayDay)}" value="${dstr(d.day)}"></label>
+ ${isCost ? `<label class="check"><input type="checkbox" id="fixed" ${d.fixed ? 'checked' : ''}>Kiinteä tai kertaluonteinen meno</label>` : ''}
  ${d.cur !== 'EUR' ? `<label class="field">Toteutunut euroveloitus (€)<input type="number" id="actual" value="${esc(d.actual)}" step="0.01" min=".01" max="99999999" placeholder="Valinnainen"></label>${notes('Korvaa muuntoarvion tällä ostoksella. Alkuperäinen valuuttasumma säilyy.')}` : ''}</details>
- ${!isCost ? notes('Tulo ja siirto näkyvät tapahtumakuukaudella. Ne eivät muuta matkan kulubudjettia.') : ''}`, d.id ? 'Tallenna muutokset' : isCost ? 'Tallenna kulu' : 'Tallenna tapahtuma') + (d.id ? button('delete:' + d.id, icon('Trash2', 16) + 'Poista tapahtuma', 'link danger full') : ''));
+ ${!isCost ? notes('Kirjaus näkyy valitun päivän kalenterikuukaudella.') : ''}`, d.id ? 'Tallenna muutokset' : isCost ? 'Tallenna kulu' : 'Tallenna tapahtuma') + (d.id ? button('delete:' + d.id, icon('Trash2', 16) + 'Poista tapahtuma', 'link danger full') : ''));
+  $('#editLabel').onclick = () => chooseLabel($('#desc').value, value => {
+    $('#desc').value = value;
+  });
   conversion();
   if (!d.id) $('#raw').focus({
     preventScroll: true
@@ -133,6 +153,22 @@ function conversion() {
   $('#convert').textContent = d.cur === 'EUR' ? n > 0 ? euro(converted, true) : 'Euroina' : n > 0 ? (override ? 'Veloitus ' : '≈ ') + euro(converted, true) + (override ? '' : ' · ' + fxPrompt(d.cur, d)) : fxPrompt(d.cur, d);
 }
 
+const largeExpense = 10000; // cents
+
+function confirmExpense(record) {
+  modal('confirmExpense', 'Vahvista meno',
+    (record.name !== cats[record.cat].name ? detail('Kuvaus', esc(record.name)) : '') +
+    detail('Luokka', esc(cats[record.cat].name)) +
+    detail('Summa', fxFormat(record.amount, record.cur)) +
+    (record.cur === 'EUR' ? '' : detail('Budjetista', euro(record.eur, true))) +
+    detail('Maksutapa', record.pay) +
+    detail('Päivä', dateFI(dstr(record.day), true)) +
+    '<button type="button" class="surface full" id="amendExpense">Muokkaa</button>' +
+    '<button type="button" class="primary full" id="confirmExpense">Tallenna meno</button>');
+  $('#amendExpense').onclick = entry;
+  $('#confirmExpense').onclick = () => saveMotion({ ...record, id: ++nextId });
+}
+
 function saveEntry() {
   readDraft();
   const d = draft,
@@ -141,15 +177,11 @@ function saveEntry() {
     foreign = d.cur !== 'EUR';
   if (!fxPossible(v, d.cur)) return err(digits ? 'Syötä positiivinen summa enintään ' + digits + ' desimaalilla.' : 'Syötä positiivinen kokonaisluku.');
   if (d.kind === 'cost' && d.cat === null) return err('Valitse menoluokka.');
-  if (d.kind === 'cost' && d.trip && !inPeriod(d.day, plans.trip)) {
-    $('#extras').open = true;
-    return err('Matkan ajankohta on ' + plans.trip.period + '. Poista matkavalinta tai vaihda päivää.');
-  }
   const eur = foreign && d.actual ? fxCents(Number(d.actual), 1) : fxCents(v, d.rate);
   if (!Number.isSafeInteger(eur) || eur > 9999999999) return err('Tarkista summa ja vaihtokurssi.');
   if (eur < 1) return err('Summan on oltava vähintään yhden sentin arvoinen.');
   const record = {
-    id: d.id || ++nextId,
+    id: d.id,
     day: d.day,
     kind: d.kind,
     name: d.name.trim() || (d.kind === 'cost' ? cats[d.cat].name : types[d.kind]),
@@ -163,32 +195,37 @@ function saveEntry() {
     confirmed: !foreign || !!d.actual,
     cat: d.cat ?? 0,
     pay: d.pay,
-    fixed: d.kind === 'cost' && d.fixed,
-    trip: d.kind === 'cost' && d.trip
+    fixed: d.kind === 'cost' && (d.fixed || d.cat === 4 && !d.id),
+    trip: !!d.trip
   };
+  if (d.kind === 'saving' && d.forGoal && goal.longTerm) record.forGoal = true;
+  if (!d.id && d.kind === 'cost' && (eur >= largeExpense || d.cat === 4)) return confirmExpense(record);
+  record.id ??= ++nextId;
   saveMotion(record);
 }
 
 function exportModal() {
-  const item = k => rowTile('xlsx:' + k, k === 'trip' ? 'Plane' : 'CalendarDays', plans[k].label + ' · ' + plans[k].period, rows.filter(r => here(r, k)).length + ' tapahtumaa');
+  const month = rowTile('xlsx:month', 'CalendarDays', monthLabel(), rows.filter(r => here(r, 'month')).length + ' tapahtumaa');
   modal('export', 'Vie Exceliin', `<p>Valitse vietävät tapahtumat. Työkirjassa on yhteenveto ja suodatettava tapahtumaluettelo.</p>
- ${item('trip')}${item('month')}${rowTile('xlsx:all', 'ReceiptText', 'Kaikki kuukaudet', rows.length + ' tapahtumaa')}
+ ${month}${rowTile('xlsx:all', 'ReceiptText', 'Kaikki kuukaudet', rows.length + ' tapahtumaa')}
+ ${annualTile()}
  ${notes('Voit tallentaa XLSX-tiedoston puhelimeen. Haku ei rajaa vientiä. Excelissä tehdyt muutokset eivät päivity takaisin Virtaan.')}`);
 }
 
 function exportData(ctx) {
   const all = ctx === 'all',
-    s = stats(all ? 'month' : ctx);
-  const entries = rows.filter(r => all || here(r, ctx)).sort((a, b) => a.day - b.day || a.id - b.id);
+    s = stats('month');
+  const entries = rows.filter(r => all || here(r, 'month')).sort((a, b) => a.day - b.day || a.id - b.id);
   const costs = entries.filter(r => r.kind === 'cost');
   return {
     title: (all ? 'Kaikki kuukaudet' : s.label) + ' · Virta' + (isDemo ? ' · Esimerkit' : ''),
     period: (all ? 'Koko historia' : s.period) + ' · Tilanne ' + dateFI(dstr(todayDay), true),
-    budget: all ? '–' : s.budget / 100,
+    budget: all || !s.budget ? '–' : s.budget / 100,
     spent: sum(costs) / 100,
+    cash: cashFlow(entries),
     reserved: all ? '–' : s.reserved / 100,
     forecast: all || !canForecast(s) ? '–' : s.forecast / 100,
-    free: all ? '–' : s.free / 100,
+    free: all || !s.budget ? '–' : s.free / 100,
     rows: entries.map(r => ({
       id: 'V-' + r.id,
       date: dstr(r.day),
@@ -196,7 +233,6 @@ function exportData(ctx) {
       name: r.name,
       category: r.kind === 'cost' ? cats[r.cat].name : types[r.kind],
       pay: r.pay,
-      trip: r.trip ? 'Vietnam' : '',
       amount: r.amount,
       currency: r.cur,
       rate: fxAccount(r),
@@ -209,7 +245,7 @@ function exportData(ctx) {
     categories: catData(s).map(c => ({
       name: c.name,
       amount: sum(costs.filter(r => r.cat === c.i)) / 100,
-      budget: all ? '–' : c.limit / 100
+      budget: all || !c.limit ? '–' : c.limit / 100
     }))
   };
 }
@@ -226,46 +262,50 @@ window.addEventListener('message', e => {
   };
 });
 
-// Android chooses the destination. Wait for the write result before showing success.
-function writeExcel(blob, name) {
+function excelBase64(blob) {
   return new Promise((resolve, reject) => {
-    if (blob.size > 8 * 1024 * 1024 || !exportPort || exportReply) return reject(new Error('Excel-vienti ei ole käytettävissä.'));
+    if (blob.size > 8 * 1024 * 1024) return reject(new Error('Excel-tiedosto on liian suuri.'));
     const reader = new FileReader();
     reader.onerror = () => reject(reader.error);
-    reader.onload = () => {
-      exportReply = status => {
-        exportReply = null;
-        resolve(status);
-      };
-      try {
-        exportPort.postMessage(JSON.stringify({
-          name,
-          b64: reader.result.split(',')[1]
-        }));
-      } catch (error) {
-        exportReply = null;
-        reject(error);
-      }
-    };
+    reader.onload = () => resolve(reader.result.split(',')[1]);
     reader.readAsDataURL(blob);
   });
 }
 
+// Android chooses the destination. Wait for the write result before showing success.
+async function writeExcel(blob, name) {
+  const b64 = await excelBase64(blob);
+  return new Promise((resolve, reject) => {
+    if (!exportPort || exportReply) return reject(new Error('Excel-vienti ei ole käytettävissä.'));
+    exportReply = status => {
+      exportReply = null;
+      resolve(status);
+    };
+    try {
+      exportPort.postMessage(JSON.stringify({name, b64}));
+    } catch (error) {
+      exportReply = null;
+      reject(error);
+    }
+  });
+}
+
 async function download(ctx) {
-  if (exporting) return;
+  const annual = ctx === 'annual';
+  if (exporting || annual && (isDemo || ledgerLocked)) return;
   exporting = true;
   const buttons = dlg.querySelectorAll('[data-do^="xlsx:"]');
   buttons.forEach(b => b.disabled = true);
-  const label = ctx === 'all' ? 'Kaikki' : plans[ctx].label;
+  const label = annual ? '12 kuukauden raportti' : ctx === 'all' ? 'Kaikki' : plans.month.label;
   try {
-    const blob = await makeWorkbook(exportData(ctx));
-    const status = await writeExcel(blob, 'Virta-' + label + '-' + dstr(todayDay) + '.xlsx');
+    const blob = annual ? await makeAnnualWorkbook(annualData()) : await makeWorkbook(exportData(ctx));
+    const status = await writeExcel(blob, annual ? 'Virta-12kk.xlsx' : 'Virta-' + label + '-' + dstr(todayDay) + '.xlsx');
     if (status === 'cancel') return;
     if (status !== 'saved') throw Error('Tallennus epäonnistui');
-    if (activeModal === 'export') close();
+    if (activeModal === (annual ? 'annual' : 'export')) close();
     showToast('Excel-tiedosto tallennettu · ' + label);
   } catch {
-    modal('err', 'Vienti epäonnistui', notes('Tarkista puhelimen vapaa tila ja kokeile tallentaa tiedosto Lataukset-kansioon.') + button('export', 'Yritä uudelleen', 'primary'));
+    modal('err', 'Vienti epäonnistui', notes('Tarkista puhelimen vapaa tila ja kokeile tallentaa tiedosto Lataukset-kansioon.') + button(annual ? 'annual' : 'export', 'Yritä uudelleen', 'primary'));
   } finally {
     exporting = false;
     buttons.forEach(b => b.disabled = false);

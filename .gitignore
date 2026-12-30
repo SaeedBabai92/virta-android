@@ -4,6 +4,7 @@
 /.idea/
 /node_modules/
 /local.properties
+/assets/onedrive-client.txt
 *.apk
 *.keystore
 *.jks
@@ -11,3 +12,13 @@
 *.idsig
 *.iml
 .DS_Store
+*.pem
+*.key
+*.pfx
+.env
+.env.*
+*.pass
+/tools/*/bin/
+/tools/*/obj/
+/tests/*/bin/
+/tests/*/obj/

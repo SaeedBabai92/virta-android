@@ -1,0 +1,21 @@
+.longGoal, .goalCheck { overflow-wrap: anywhere; }
+.goalCheck input { flex-shrink: 0; }
+.longGoal .head h2 { min-width: 0; }
+.longGoal .gauge i { background: var(--accent); }
+.goalProgress {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.goalProgress strong { color: var(--accent); }
+.goalImpact {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.goalImpact .detail { flex-wrap: wrap; gap: 4px; }
+.goalImpact .note { margin: 4px 0 0; }

@@ -33,7 +33,7 @@ let lastCheck = '',
   storeProblem = '',
   ledgerPrevious = '',
   ledgerLocked = false;
-const storedText = () => storeProblem || 'Tiedot tallentuvat vain tähän puhelimeen.';
+const storedText = () => storeProblem || 'Kirjaukset tallentuvat tähän puhelimeen.';
 const networkOff = () => navigator.onLine === false;
 
 function quoteFor(c, pay = 'Kortti') {
@@ -133,22 +133,33 @@ function persistMarket() {
 
 function validLedger(d) {
   if (!d || !Array.isArray(d.rows) || !['trip', 'month'].includes(d.context) || !Number.isInteger(d.todayDay) || !Number.isSafeInteger(d.nextId) || !d.goal || !d.challenge || !d.fxRates) return false;
+  const legacy = d.schema === undefined;
+  if (!legacy && (d.schema !== 2 || !validCustomNames(d.customNames))) return false;
+  const count = legacy ? 6 : builtInCount + d.customNames.length;
+  if (!legacy && !validBills(d.bills, count)) return false;
+  const categoryOK = id => Number.isInteger(id) && id >= 0 && id < count;
   const cent = n => Number.isSafeInteger(n) && n >= 0;
   if (!Number.isInteger(d.plans.trip.start) || d.plans.trip.start < -11000 || d.plans.trip.start > 30000 || !Number.isInteger(d.plans.trip.duration) || d.plans.trip.duration < 1 || d.plans.trip.duration > 366) return false;
+  const periods = d.plans.month.periods;
+  if (periods !== undefined && (!periods || typeof periods !== 'object' || Array.isArray(periods) ||
+      !Object.entries(periods).every(([key, p]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(key) &&
+        cent(p?.budget) && cent(p?.reserved)))) return false;
   if (!cent(d.goal.saving) || !cent(d.goal.invest)) return false;
+  if (d.goal.longTerm !== undefined && longGoalError(d.goal.longTerm)) return false;
+  if (d.rows.some(r => r.forGoal !== undefined && (r.forGoal !== true || r.kind !== 'saving' || !d.goal.longTerm))) return false;
   if (!Object.entries(d.fxRates).every(([c, r]) => goodCode(c) && c !== 'EUR' && fxRateGood(r?.rate) && dateOK(r.date, true))) return false;
-  if (!d.rows.every(r => Number.isInteger(r.id) && r.id > 0 && r.id <= d.nextId && Number.isInteger(r.day) && r.day >= -11000 && r.day <= 30000 && goodCode(r.cur) && cent(r.eur) && Number.isFinite(r.amount) && fxRateGood(r.rate) && Number.isInteger(r.cat) && cats[r.cat] && Object.hasOwn(types, r.kind) && ['Käteinen', 'Kortti', 'Tili'].includes(r.pay) && (!r.fxDate || dateOK(r.fxDate, true)) && (!r.fxSource || ['Frankfurter', 'Euro', 'Käteiskurssi', 'Oma kurssi', 'Esimerkki'].includes(r.fxSource)))) return false;
+  if (!d.rows.every(r => Number.isInteger(r.id) && r.id > 0 && r.id <= d.nextId && Number.isInteger(r.day) && r.day >= -11000 && r.day <= 30000 && goodCode(r.cur) && cent(r.eur) && Number.isFinite(r.amount) && fxRateGood(r.rate) && categoryOK(r.cat) && Object.hasOwn(types, r.kind) && ['Käteinen', 'Kortti', 'Tili'].includes(r.pay) && (!r.fxDate || dateOK(r.fxDate, true)) && (!r.fxSource || ['Frankfurter', 'Euro', 'Käteiskurssi', 'Oma kurssi', 'Esimerkki'].includes(r.fxSource)))) return false;
   return ['trip', 'month'].every(k => {
     const p = d.plans[k],
       ch = d.challenge[k];
-    return goodCode(d.lastCurrency[k]) && goodCode(d.fxForeign[k]) && ['Käteinen', 'Kortti', 'Tili'].includes(d.lastPay[k]) && cent(p.budget) && cent(p.reserved) && p.limits.length === cats.length && p.limits.every(cent) && (!ch || Number.isInteger(ch.cat) && cats[ch.cat] && cent(ch.amount));
+    return goodCode(d.lastCurrency[k]) && goodCode(d.fxForeign[k]) && ['Käteinen', 'Kortti', 'Tili'].includes(d.lastPay[k]) && cent(p.budget) && cent(p.reserved) && p.limits.length === count && p.limits.every(cent) && (!ch || categoryOK(ch.cat) && cent(ch.amount));
   });
 }
 
 function restoreLedger() {
   const raw = getSaved(ledgerKey);
   ledgerPrevious = raw;
-  if (!raw) return;
+  if (raw === null) return;
   try {
     const d = JSON.parse(raw);
     if (!validLedger(d)) throw Error();
@@ -164,6 +175,10 @@ function restoreLedger() {
       context,
       todayDay
     } = d);
+    // The first six category indexes and the original transaction IDs never change.
+    resetCategories(d.schema ? d.customNames : []);
+    bills = d.schema ? d.bills : [];
+    resetFavorites(d.favoriteCats);
     plans = clone(tpl);
     for (const k of ['trip', 'month']) {
       const {
@@ -176,13 +191,22 @@ function restoreLedger() {
         reserved,
         limits
       });
+      // Version 0.1.0 pre-filled a sample budget even in a new, empty personal ledger.
+      const defaults = [33000, 15000, 17000, 13000, 78000, 8000];
+      if (!d.schema && !isDemo && !rows.length && k === 'month' && !reserved &&
+          budget === 155000 && limits.every((value, i) => value === defaults[i])) {
+        plans.month.budget = 0;
+        plans.month.limits.fill(0);
+      }
+      extendLimits(plans[k]);
     }
+    plans.month.periods = d.plans.month.periods;
     if (!isDemo) Object.assign(plans.trip, {
       start: d.plans.trip.start,
       duration: d.plans.trip.duration
     });
     setTheme(!!d.dark);
-    mode = d.mode === 'all' ? 'all' : 'variable';
+    mode = d.schema && d.mode === 'variable' ? 'variable' : 'all';
     localMoney = !!d.localMoney;
     simulated = false;
     snap = null;
@@ -199,11 +223,14 @@ function persistLedger() {
     ...snap,
     todayDay: 25
   } : {
+    customNames,
+    favoriteCats,
+    bills,
     rows,
     nextId,
     goal,
     challenge,
-    plans,
+    plans: ledgerPlans(),
     fxRates,
     fxForeign,
     lastCurrency,
@@ -212,6 +239,7 @@ function persistLedger() {
   };
   const data = JSON.stringify({
     ...current,
+    schema: 2,
     context,
     dark,
     mode,
@@ -226,6 +254,7 @@ function persistLedger() {
   if (!putSaved(ledgerKey, data)) return false;
   ledgerPrevious = data;
   storeProblem = '';
+  queueAnnualReport();
   return true;
 }
 
@@ -242,17 +271,7 @@ function currentStatus(code) {
   return 'Tarkistettu ' + dateFI(localDay(stamp)) + ' klo ' + two(stamp.getHours()) + '.' + two(stamp.getMinutes()) + '.' + two(stamp.getSeconds());
 }
 
-function fxLabelSmall() {
-  const c = fxForeign[context],
-    q = quoteFor(c, lastPay[context]);
-  if (c === 'EUR') return '';
-  const lag = q.fxSource === 'Frankfurter' && stale(q.fxDate);
-  const msg = (networkOff() ? 'Offline · ' : netError && q.fxSource === 'Frankfurter' ? 'Haku epäonnistui · ' : '') + quoteLabel(q);
-  return `<button type="button" class="heroQuote${lag ? ' warn' : ''}" data-do="fx">${icon(lag ? 'TriangleAlert' : networkOff() ? 'CloudOff' : 'Clock3', 13)}<span>${msg}</span></button>`;
-}
-
 function refreshPanels() {
-  if (page === 'home' && $('.vhero')) $('.vhero').outerHTML = hero(stats());
   const note = $('#storageNote');
   if (note && storeProblem) {
     note.textContent = storeProblem;
