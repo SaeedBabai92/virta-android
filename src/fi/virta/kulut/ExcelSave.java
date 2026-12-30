@@ -18,7 +18,7 @@ import org.json.JSONObject;
 
 final class ExcelSave {
     private static final int MAX_BYTES = 8 * 1024 * 1024;
-    private static final int MAX_BASE64 = ((MAX_BYTES + 2) / 3) * 4;
+    static final int MAX_BASE64 = ((MAX_BYTES + 2) / 3) * 4;
 
     private static final int CREATE_XLSX = 701;
     private static final String MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

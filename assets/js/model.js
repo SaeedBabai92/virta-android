@@ -19,7 +19,7 @@ const fi = (n, d = 0) => Number(n).toLocaleString('fi-FI', {
   euro = (x, full = false) => fi(x / 100, full || x % 100 ? 2 : 0) + '\u00a0€',
   dong = x => fi(x) + '\u00a0₫',
   pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-const cats = [['Ruoka', 'Utensils', '#ff8952'], ['Liikkuminen', 'Bike', '#0daf9c'], ['Vapaa-aika', 'Ticket', '#d968a5'], ['Ostokset', 'ShoppingBag', '#4598eb'], ['Majoitus', 'BedDouble', '#7158e7'], ['Muut', 'Shapes', '#8491a8']].map(([name, ic, color], i) => ({
+const cats = [['Ruoka', 'Utensils', '#ff8952'], ['Liikkuminen', 'Bike', '#0daf9c'], ['Vapaa-aika', 'Ticket', '#d968a5'], ['Ostokset', 'ShoppingBag', '#4598eb'], ['Majoitus', 'BedDouble', '#3685bb'], ['Muut', 'Shapes', '#8491a8']].map(([name, ic, color], i) => ({
   name,
   ic,
   color,
@@ -57,7 +57,7 @@ const navIcons = {
   history: 'ReceiptText',
   forecast: 'ChartSpline'
 };
-const screens = ['home', 'analysis', 'budgets', 'goals'];
+const screens = ['home', 'analysis', 'history', 'budgets', 'goals'];
 const tpl = {
   trip: {
     label: 'Vietnam',
@@ -79,12 +79,12 @@ const tpl = {
   }
 };
 let page = 'home',
-  context = 'trip',
+  context = 'month',
   plans,
   rows,
   nextId = 0,
   filters,
-  mode = 'variable',
+  mode = 'all',
   draft,
   goal,
   scenario,
@@ -98,6 +98,9 @@ let page = 'home',
 const clone = x => JSON.parse(JSON.stringify(x));
 
 function seed() {
+  resetCategories(['Kahvila']);
+  if (typeof resetFavorites === 'function') resetFavorites();
+  bills = [];
   fxRates = {};
   fxForeign = {
     trip: "VND",
@@ -108,6 +111,7 @@ function seed() {
   snap = null;
   nextId = 0;
   plans = clone(tpl);
+  for (const plan of Object.values(plans)) extendLimits(plan);
   rows = [];
   filters = {
     q: '',
@@ -147,14 +151,21 @@ function seed() {
       demo: vnd
     });
   }
+  // Match the first 25 days of the demo month with last month's expenses.
+  add(-29, 'Vuokra', 600, 6, 'Tili', 'cost', true);
+  add(-26, 'Bussikortti', 42, 1);
+  add(-22, 'Kuntosali', 30, 11);
+  add(-20, 'Ravintola', 68, 9);
+  add(-11, 'Ruokaostokset', 135, 8);
+  add(-7, 'Talvitakki', 109, 10);
   add(1, 'Palkka', 2200, 0, 'Tili', 'income');
-  add(2, 'Vuokra', 600, 4, 'Tili', 'cost', true);
+  add(2, 'Vuokra', 600, 6, 'Tili', 'cost', true);
   add(3, 'Säästötilille', 180, 0, 'Tili', 'saving');
   add(4, 'Sijoitustilille', 120, 0, 'Tili', 'invest');
   const domestic = [16, 12, 23, 11, 8, 7, 9, 15, 12, 10, 6, 9, 21, 5];
-  domestic.forEach((v, i) => add(i + 1, i % 3 === 0 ? 'Ruokakauppa' : 'Lounas', v, 0));
+  domestic.forEach((v, i) => add(i + 1, i % 3 === 0 ? 'Ruokakauppa' : 'Lounas', v, i % 3 === 0 ? 8 : 9));
   add(5, 'Bussikortti', 42, 1);
-  add(9, 'Kuntosali', 30, 2);
+  add(9, 'Kuntosali', 30, 11);
   add(13, 'Matkatarvikkeet', 36, 3);
   add(15, 'Asunto · Đà Nẵng', 180, 4, 'Kortti', 'cost', true);
   [7, 10, 6, 9, 12, 8, 6, 9, 10, 7].forEach((v, i) => {
@@ -166,15 +177,40 @@ function seed() {
   });
   add(25, 'Lounas · Phở', 2, 0, 'Käteinen');
 }
-seed();
+function extendLimits(plan) {
+  while (plan.limits.length < cats.length) plan.limits.push(0);
+}
+
 const sum = (list, f = r => r.eur) => list.reduce((a, r) => a + f(r), 0);
-const here = (r, ctx = context) => ctx === 'month' ? inPeriod(r.day, plans.month) : r.trip && inPeriod(r.day, plans.trip);
-const currentRows = () => rows.filter(r => here(r)).sort((a, b) => b.day - a.day || b.id - a.id);
+const here = r => inPeriod(r.day, plans.month);
+const currentRows = () => rows.filter(here).sort((a, b) => b.day - a.day || b.id - a.id);
+
+function cashFlow(entries) {
+  const values = {income: 0, cost: 0, saving: 0, invest: 0, transfer: 0};
+  for (const r of entries) values[r.kind] += r.eur;
+  const {income, cost, saving, invest} = values;
+  return {...values, remaining: income - cost - saving - invest};
+}
+
+// Round cumulative shares so the category breakdown adds up to the exact estimate in cents.
+function allocateForecast(categories, estimate, past) {
+  let weight = 0, allocated = 0;
+  for (const c of categories) {
+    weight += sum(c.past);
+    const through = past ? Math.round(estimate * weight / past) : 0;
+    c.planned = c.amount + (through - allocated);
+    allocated = through;
+  }
+}
 
 // Use completed days to estimate spending. Fixed costs are counted once.
-function stats(ctx = context) {
-  const p = plans[ctx],
-    cost = rows.filter(r => here(r, ctx) && r.kind === 'cost'),
+function stats() {
+  return monthStats(plans.month);
+}
+
+function monthStats(p) {
+  const entries = rows.filter(r => inPeriod(r.day, p)),
+    cost = entries.filter(r => r.kind === 'cost'),
     variable = cost.filter(x => !x.fixed),
     spent = sum(cost),
     fixed = spent - sum(variable),
@@ -185,11 +221,15 @@ function stats(ctx = context) {
     ended = left === 0,
     upcoming = todayDay < p.start,
     through = p.start + done,
-    reserved = ended ? 0 : p.reserved,
+    pending = ended ? 0 : pendingBills(),
+    reserved = ended ? 0 : currentReserved(pending),
     avg = past / Math.max(1, done),
     free = p.budget - spent - reserved,
     dayBase = left ? Math.max(0, Math.floor((free + today) / left)) : 0,
-    todayLeft = dayBase - today;
+    todayLeft = dayBase - today,
+    remainingToday = ended ? 0 : Math.max(0, avg - today),
+    pendingToday = Math.round(remainingToday),
+    estimate = Math.round(remainingToday + avg * Math.max(0, left - 1));
   const byCat = cats.map(c => {
     const ar = cost.filter(r => r.cat === c.i),
       past = ar.filter(r => r.day < todayDay && !r.fixed),
@@ -197,29 +237,26 @@ function stats(ctx = context) {
       limit = p.limits[c.i],
       avg = sum(past) / Math.max(1, done),
       paid = sum(ar.filter(r => r.fixed)),
-      now = sum(ar.filter(r => r.day === todayDay && !r.fixed)),
-      pendingToday = ended ? 0 : Math.max(0, Math.round(avg) - now),
-      future = Math.round(avg * Math.max(0, left - 1)),
-      planned = amount + pendingToday + future;
+      now = sum(ar.filter(r => r.day === todayDay && !r.fixed));
     return {
       ...c,
       amount,
       limit,
       avg,
       ar,
-      planned,
       past,
       usage: pct(amount, limit),
       count: ar.length,
       paid,
-      now,
-      pendingToday,
-      future
+      now
     };
   });
-  const forecast = reserved + sum(byCat, c => c.planned);
+  allocateForecast(byCat, estimate, past);
+  const forecast = spent + reserved + estimate;
   return {
     ...p,
+    cash: cashFlow(entries),
+    pending,
     reserved,
     ended,
     upcoming,
@@ -239,8 +276,8 @@ function stats(ctx = context) {
     forecast,
     diff: p.budget - forecast,
     byCat,
-    pendingToday: sum(byCat, c => c.pendingToday),
-    future: sum(byCat, c => c.future)
+    pendingToday,
+    future: estimate - pendingToday
   };
 }
 const catData = s => s.byCat;
@@ -256,13 +293,18 @@ function setTheme(next) {
 
 function updateDay() {
   if (!isDemo || simulated) return;
+  latestUndo = null;
+  notify.hidden = true;
   snap = clone({
+    customNames,
+    favoriteCats,
+    bills,
     rows,
     challenge,
     nextId,
     lastPay,
     lastCurrency,
-    plans,
+    plans: ledgerPlans(),
     goal,
     fxRates,
     fxForeign
@@ -284,13 +326,19 @@ function updateDay() {
     rate: 30000,
     demo: true
   });
-  todayDay = 31;
+  useCalendar(31);
   simulated = true;
 }
 
 function undoWeek() {
   if (!snap) return;
+  resetCategories(snap.customNames);
+  resetFavorites(snap.favoriteCats);
+  filters = {q: '', cat: 'any', kind: 'any'};
+  latestUndo = null;
+  notify.hidden = true;
   ({
+    bills,
     rows,
     challenge,
     nextId,
@@ -309,7 +357,7 @@ function undoWeek() {
 // Each purchase keeps the rate that was used when it was saved.
 function saveMotion(r) {
   const before = rows.slice(),
-    prior = context,
+    previousMonth = plans.month.start,
     curBefore = {
       ...lastCurrency
     },
@@ -322,21 +370,21 @@ function saveMotion(r) {
     wasEdit = rows.some(x => x.id === r.id);
   rows = rows.filter(x => x.id !== r.id);
   rows.push(r);
-  if (!here(r)) context = 'month';
-  if (r.kind === 'cost' && !wasEdit) {
-    lastCurrency[context] = r.cur;
-    lastPay[context] = r.pay;
+  if (!archive && !here(r)) useCalendar(todayDay, r.day);
+  if (!wasEdit) {
+    lastCurrency.month = 'EUR';
+    if (r.kind === 'cost') lastPay.month = r.pay;
     if (r.cur !== 'EUR') {
-      fxForeign[context] = r.cur;
+      fxForeign.month = r.cur;
     }
   }
   close();
   render();
   const remain = stats().todayLeft;
-  const msg = (wasEdit ? 'Korjattu' : r.kind === 'cost' ? cats[r.cat].name : types[r.kind]) + ' ' + euro(r.eur, true) + (r.kind === 'cost' && !r.fixed && r.day === todayDay ? (remain < 0 ? ' · Päiväraja ylittyi ' : ' · Tänään jäljellä ') + euro(Math.abs(remain), true) : '');
+  const msg = (wasEdit ? 'Korjattu' : r.kind === 'cost' ? cats[r.cat].name : types[r.kind]) + ' ' + euro(r.eur, true) + (stats().budget && r.kind === 'cost' && !r.fixed && r.day === todayDay ? (remain < 0 ? ' · Päiväraja ylittyi ' : ' · Tänään jäljellä ') + euro(Math.abs(remain), true) : '');
   showToast(storeProblem || msg, () => {
     rows = before;
-    context = prior;
+    if (!archive && here(r)) useCalendar(todayDay, previousMonth);
     lastCurrency = curBefore;
     fxForeign = foreignBefore;
     lastPay = payBefore;
@@ -345,6 +393,7 @@ function saveMotion(r) {
 }
 
 function commitQuick({
+  name = '',
   raw,
   cur,
   pay,
@@ -359,13 +408,13 @@ function commitQuick({
   saveMotion({
     id: ++nextId,
     kind: 'cost',
-    day: todayDay,
+    day: defaultEntryDay(),
     cat,
     pay,
     amount,
     eur,
-    name: cats[cat].name,
-    trip: context === 'trip',
+    name: name.trim() || cats[cat].name,
+    trip: false,
     cur,
     fixed,
     ...q,
@@ -375,6 +424,8 @@ function commitQuick({
 }
 
 function quickExpand({
+  name = '',
+  kind = 'cost',
   raw,
   cur,
   pay,
@@ -383,7 +434,7 @@ function quickExpand({
 }) {
   draft = {
     id: null,
-    kind: 'cost',
+    kind,
     raw,
     cur,
     pay,
@@ -391,10 +442,10 @@ function quickExpand({
     ...quoteFor(cur, pay),
     demo: false,
     actual: '',
-    name: '',
-    day: todayDay,
-    fixed,
-    trip: context === 'trip'
+    name,
+    day: defaultEntryDay(),
+    fixed: kind === 'cost' && fixed,
+    trip: false
   };
   expanded = true;
   entry();
@@ -419,6 +470,7 @@ function showToast(str, undo = null) {
 let quotesChanged = null;
 
 function close() {
+  $('#labelPicker[open]')?.close();
   quotesChanged = null;
   if (activeModal === 'fx' && fxExit) return fxExit();
   if (dlg.open) dlg.close();
@@ -436,8 +488,7 @@ function modal(id, title, content) {
   dlg.scrollTop = 0;
   document.body.classList.add('locked');
 }
-const flag = () => context === 'trip' ? `<svg width="23" height="16" viewBox="0 0 23 16" aria-hidden="true"><rect width="23" height="16" rx="3" fill="#e8393b"/><path fill="#ffe266" d="M11.5 2l1.5 4.3h4.5l-3.7 2.8 1.4 4.3-3.7-2.7-3.7 2.7L9.2 9 5.5 6.3H10Z"/></svg>` : icon('CalendarDays', 19);
-const periodBtn = () => button('period', flag() + plans[context].label + icon('ChevronDown', 17), 'period');
+const periodBtn = () => button('period', icon('CalendarDays', 19) + monthLabel() + icon('ChevronDown', 17), 'period');
 const primary = () => button('new', icon('Plus', 21) + 'Lisää kulu', 'primary');
 const head = (title, extra = '') => `<div class="head"><h2>${title}</h2>${extra}</div>`;
 const notes = s => `<p class="muted note">${s}</p>`;

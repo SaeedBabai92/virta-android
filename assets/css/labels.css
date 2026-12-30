@@ -1,0 +1,160 @@
+.q-names, .q-names button, .descriptionField, .labelTop, .labelInput, .labelSearch,
+.labelSub, .labelChoices button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.q-names { margin: 0 0 var(--q-gap); }
+.q-names button {
+  border-radius: 12px;
+  min-height: 43px;
+  font-size: .87rem;
+  font-weight: 600;
+  color: var(--accent);
+  justify-content: center;
+}
+.q-names .q-label {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  justify-content: flex-start;
+  flex: 1;
+  color: var(--muted);
+}
+.q-names .q-label span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-label .i { flex: none; }
+.q-names .q-label.hasName { color: var(--ink); background: var(--lav); border-color: var(--tint); }
+.q-names .q-addOwn { padding: 5px 8px; }
+.descriptionField { align-items: flex-end; margin-bottom: 12px; }
+.descriptionField .field { flex: 1; min-width: 0; margin-bottom: 0; }
+#editLabel { width: 47px; height: 47px; padding: 0; font-size: 1.3rem; }
+
+#labelPicker[open] {
+  --side: clamp(12px,4vw,20px);
+  display: flex;
+  flex-direction: column;
+  height: min(755px,96dvh);
+  max-height: 96dvh;
+  background: var(--paper);
+  overflow: hidden;
+  color: var(--ink);
+}
+#labelPicker::backdrop { backdrop-filter: none; background: #100e264f; }
+.labelHeader {
+  display: grid;
+  gap: 10px;
+  padding: 12px var(--side);
+  border-bottom: 1px solid var(--line);
+}
+.labelTop { justify-content: space-between; }
+.labelTop h2, .labelSub h3 { margin: 0; }
+.labelTop h2 { font-size: 1.16rem; }
+#labelDone { padding: 0 16px; min-height: 44px; font-size: .94rem; border-radius: 14px; }
+#labelMark {
+  border-radius: 12px;
+  background: var(--paper);
+  width: 46px;
+  height: 44px;
+  flex: none;
+  position: relative;
+  font-size: 1.48rem;
+}
+#labelMark:disabled { color: var(--muted); opacity: 1; font-size: 1.15rem; }
+#labelMark:not(:disabled)::after {
+  content: "×";
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  font-size: .8rem;
+  color: #fff;
+  background: var(--solid);
+}
+.labelInput, .labelSearch {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 3px 9px 3px 4px;
+  color: var(--muted);
+}
+.labelInput { background: var(--lav); border-color: var(--tint); }
+.labelSearch { background: var(--paper); padding-left: 13px; }
+.labelSearch .i { flex: none; }
+.labelInput:focus-within, .labelSearch:focus-within { border-color: var(--accent); }
+#labelText, #emojiQuery {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px;
+  border: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  background: transparent;
+  outline: none;
+}
+#labelText { font-weight: 650; }
+#labelText::placeholder, #emojiQuery::placeholder { color: var(--muted); font-weight: 400; }
+#labelError { color: var(--error); font-size: .85rem; }
+#labelError:empty { display: none; }
+.labelScroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px var(--side) calc(18px + env(safe-area-inset-bottom));
+}
+.labelSub { min-height: 51px; justify-content: space-between; }
+.labelSub h3 { font-size: .97rem; }
+.labelSub .link { min-height: 44px; font-size: .86rem; }
+.labelChoices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.labelChoices button {
+  font-size: .88rem;
+  background: var(--soft);
+  min-height: 46px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  padding: 6px 10px;
+  color: var(--ink);
+  text-align: left;
+}
+.labelChoices b { overflow-wrap: anywhere; font-weight: 600; }
+.labelChoices span { font-size: 1.27rem; }
+#namedLabels { margin-bottom: 13px; }
+#emojiGroup {
+  width: auto;
+  max-width: 54%;
+  min-height: 44px;
+  font-size: .85rem;
+  font-weight: 600;
+  border-color: transparent;
+  color: var(--accent);
+  padding: 0 6px;
+}
+.emojiGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(44px,1fr)); gap: 3px; }
+.emojiGrid button {
+  font-size: 1.48rem;
+  min-height: 46px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#labelPicker button[aria-pressed=true] { border-color: var(--accent); background: var(--lav); }
+#moreEmoji { margin-top: 12px; }
+#labelPicker [hidden], .q-names button[hidden] { display: none; }
+@media (max-width: 364px) {
+  .labelChoices button { padding: 6px; gap: 5px; font-size: .82rem; }
+  .q-names button { gap: 4px; font-size: .8rem; }
+  .labelTop h2 { font-size: 1rem; }
+  .labelSub h3 { font-size: .9rem; }
+}
+@media (max-height: 540px) {
+  .labelHeader { gap: 5px; padding-block: 4px; }
+  #labelPicker[open] { max-height: 100dvh; height: 100dvh; }
+}

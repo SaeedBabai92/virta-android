@@ -21,6 +21,8 @@ import android.window.OnBackInvokedDispatcher;
 public final class MainActivity extends Activity {
     private WebView web;
     private ExcelSave excel;
+    private SyncBridge sync;
+    private final WidgetBridge widget = new WidgetBridge();
     private ConnectivityManager connectivity;
     private boolean watching;
     private final ConnectivityManager.NetworkCallback observer = new ConnectivityManager.NetworkCallback(){
@@ -38,6 +40,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        widget.request(getIntent(), state != null);
         FrameLayout container = new FrameLayout(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(247,247,252));
@@ -67,6 +70,7 @@ public final class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         excel = new ExcelSave(this);
+        sync = new SyncBridge(this);
         web.setWebChromeClient(new android.webkit.WebChromeClient());
         web.setWebViewClient(new LocalClient(getAssets(), this::ready));
         connectivity = (ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -78,7 +82,11 @@ public final class MainActivity extends Activity {
         web.loadUrl(LocalClient.HOME);
     }
     private void ready(){
-        if(web!=null)excel.connect(web);
+        if (web != null) {
+            excel.connect(web);
+            sync.connect(web);
+            widget.connect(web);
+        }
         updateConnection();
     }
     @Override public void onBackPressed(){back();}
@@ -95,10 +103,15 @@ public final class MainActivity extends Activity {
             watching=true;
         }
     }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        widget.request(intent, false);
+    }
     @Override protected void onResume(){
         super.onResume();
         if(web!=null){
             web.onResume();
+            widget.resume(web);
             updateConnection();
             web.evaluateJavascript("if(window.virtaResume) window.virtaResume()",null);
         }
@@ -116,6 +129,8 @@ public final class MainActivity extends Activity {
         excel.result(requestCode,resultCode,data);
     }
     @Override protected void onDestroy(){
+        widget.destroy();
+        if (sync != null) sync.destroy();
         if(excel!=null)excel.destroy();
         if(web!=null){
             ((FrameLayout)web.getParent()).removeView(web);

@@ -1,5 +1,9 @@
-function navTo(k) {
-  if (k === 'goals') goalPanel = 'week';
+let budgetTab = 'summary';
+
+function navTo(k, tab = 'week') {
+  if (k === 'budgets') budgetTab = 'summary';
+  if (k === 'analysis' && page === 'home') mode = 'all';
+  if (k === 'goals') goalPanel = tab;
   if (k !== 'history') archive = false;
   if (k === 'history' && page !== k) filters = {
     q: '',
@@ -17,14 +21,32 @@ function perform(code) {
     i = Number(v);
   if (!isDemo && ['advance', 'previewWeek', 'restore', 'rollback', 'reset', 'resetOK'].includes(act)) return;
   switch (act) {
+    case 'month':
+      return selectMonth(v);
+    case 'favorites':
+      return favoriteSheet();
+    case 'overview':
+      return overviewAction(code);
+    case 'bill':
+      return billAction(code);
+    case 'insight':
+      return insightAction(code);
+    case 'cash':
+      return cashDetails(s);
+    case 'targets':
+      return navTo('goals', 'cash');
     case 'profile':
       if (!persistLedger()) return modal('storage', 'Kirjauksia on tallentamatta', notes(storeProblem) + button('export', 'Vie Exceliin', 'primary full') + button('close', 'Palaa omiin tietoihin', 'surface full'));
       isDemo = !isDemo;
       openLedger();
-      return navTo('home');
+      navTo('home');
+      return queueAnnualReport();
     case 'archive':
       archive = !archive;
       return render();
+    case 'allCategories':
+      mode = 'all';
+      return navTo('analysis');
     case 'go':
       return navTo(v);
     case 'theme':
@@ -65,16 +87,20 @@ function perform(code) {
       undoWeek();
       close();
       return render(true);
-    case 'ctx':
+    case 'category':
+    case 'kind':
       archive = false;
-      context = v;
       filters = {
         q: '',
-        cat: 'any',
-        kind: 'any'
+        cat: act === 'category' ? String(i) : 'any',
+        kind: act === 'category' ? 'cost' : v,
+        variable: act === 'category' && page === 'analysis' && mode === 'variable'
       };
-      if (page === 'goals') page = 'home';
+      page = 'history';
       close();
+      return render(true);
+    case 'budgetTab':
+      budgetTab = v;
       return render(true);
     case 'settings':
       return settings();
@@ -109,7 +135,6 @@ function perform(code) {
       return start(v);
     case 'new':
       syncDay();
-      if (context === 'trip' && !inPeriod(todayDay, plans.trip)) return modal('outside', 'Matka ei ole käynnissä', notes('Matkan ajankohta on ' + plans.trip.period + '. Voit muuttaa matkan päiviä tai kirjata menon kuukaudelle.') + button('plan', 'Muuta matkan ajankohtaa', 'primary full') + button('ctx:month', 'Siirry kuukauteen', 'surface full'));
       return quickOpen();
     case 'edit':
       return start('cost', i);
@@ -181,10 +206,16 @@ function perform(code) {
           render();
         });
       }
+    case 'longGoal':
+      return longGoalAction(v);
     case 'goalset':
       return modal('goals', 'Kuukauden tavoitteet', form('goalsForm', num('saving', 'Säästöön (€)', goal.saving / 100, '0.01', 0) + num('invest', 'Sijoituksiin (€)', goal.invest / 100, '0.01', 0)));
     case 'export':
       return exportModal();
+    case 'annual':
+      return annualModal();
+    case 'sync':
+      return syncAction(v);
     case 'xlsx':
       return download(v);
     case 'reset':
@@ -194,8 +225,9 @@ function perform(code) {
       ledgerPrevious = getSaved(ledgerKey);
       storeProblem = '';
       seed();
-      context = 'trip';
-      mode = 'variable';
+      initializeMonths();
+      context = 'month';
+      mode = 'all';
       goalPanel = 'week';
       localMoney = false;
       navTo('home');
@@ -251,7 +283,6 @@ document.addEventListener('change', e => {
   if (id === 'kind') {
     readDraft();
     draft.kind = e.target.value;
-    if (draft.kind === 'cost') draft.trip = context === 'trip';
     entry();
   }
   if (id === 'trialCat') {
@@ -260,6 +291,9 @@ document.addEventListener('change', e => {
   }
   if (id === 'filterCat' || id === 'filterKind') {
     filters[id === 'filterCat' ? 'cat' : 'kind'] = e.target.value;
+    filters.variable = false;
+    if (id === 'filterCat' && filters.cat !== 'any') filters.kind = $('#filterKind').value = 'cost';
+    if (id === 'filterKind' && filters.kind !== 'cost') filters.cat = $('#filterCat').value = 'any';
     $('#list').innerHTML = historyRows();
   }
 });
@@ -267,17 +301,23 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const p = plans[context];
   switch (e.target.id) {
+    case 'billForm':
+      return billSubmit();
     case 'entryForm':
       saveEntry();
       return;
     case 'planForm':
-      if (!saveTripDates(p)) return;
       p.budget = cents('budget');
-      p.reserved = cents('reserved');
+      if (!$('#reserved').disabled) p.reserved = cents('reserved');
+      rememberMonth(p.start);
       p.limits = cats.map(c => cents('lim' + c.i));
+      break;
+    case 'longGoalForm':
+      if (!saveLongGoal()) return;
       break;
     case 'goalsForm':
       goal = {
+        ...goal,
         saving: cents('saving'),
         invest: cents('invest')
       };
