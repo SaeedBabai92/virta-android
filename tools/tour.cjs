@@ -202,7 +202,6 @@ async function main() {
   try {
     await capture(browser);
     await compose(browser);
-    if (process.argv.includes('--export-gallery')) printGallery();
   } finally {
     await browser.close();
   }
@@ -212,17 +211,3 @@ main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
-// One-off handoff of the isolated demo captures during the portfolio review.
-// Only the public screenshots are included. No APK, ledger or signing material.
-function printGallery() {
-  const names = ["home.png","preview.png","repeat.png","currency.png","entry.png","labels.png","insights.png","notes.png","subscriptions.png","history.png","budget.png","bills.png","goal.png","report.png","dark.png","tour.gif"];
-  for (const name of names) {
-    const data = fs.readFileSync(path.join(out, name));
-    if (!data.subarray(1, 4).equals(Buffer.from('PNG')) && data.subarray(0, 3).toString() !== 'GIF') throw Error(name);
-    console.log('::group::Demo image ' + name);
-    const base64 = data.toString('base64');
-    for (let i=0; i<base64.length; i+=4096) console.log('TOUR ' + name + ' ' + i + ' ' + base64.slice(i, i + 4096));
-    console.log('ENDTOUR ' + name + ' ' + base64.length);
-    console.log('::endgroup::');
-  }
-}
