@@ -9,7 +9,8 @@
   "scripts": {
     "build": "node tools/build.cjs",
     "test": "node --test --test-concurrency=3 tests/package.test.cjs tests/app.test.cjs tests/bills.test.cjs tests/insights.test.cjs tests/sync.test.cjs tests/annual.test.cjs tests/cloud.test.cjs tests/entry.test.cjs tests/upgrade.test.cjs tests/services.test.cjs tests/details.test.cjs tests/quick.test.cjs tests/goal.test.cjs tests/widget.test.cjs",
-    "check": "node tools/build.cjs && npm test"
+    "demo": "node tools/tour.cjs",
+    "check": "node tools/build.cjs && npm test && npm run demo -- --export-gallery"
   },
   "devDependencies": {
     "playwright": "1.62.1"
